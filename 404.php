@@ -118,10 +118,10 @@ http_response_code(404);
       </p>
 
       <div class="err-actions">
-        <a href="<?= BASE_URL ?>pages/public/home.php" class="pub-btn pub-btn--primary">
+        <a href="<?= BASE_URL ?>pages/public/home.php" class="gaam-btn gaam-btn--primary">
           <i class="fa-solid fa-house"></i> Back to Home
         </a>
-        <a href="<?= BASE_URL ?>pages/public/product-catalog.php" class="pub-btn pub-btn--ghost">
+        <a href="<?= BASE_URL ?>pages/public/product-catalog.php" class="gaam-btn gaam-btn--ghost">
           <i class="fa-solid fa-bag-shopping"></i> Browse Catalog
         </a>
       </div>
