@@ -44,10 +44,10 @@ $imgMain = $isUrl ? $product['product_image']
 include __DIR__ . '/../../includes/header-public.php';
 ?>
 
-<main class="pub-detail-page">
+<main class="gaam-detail-page">
 
     <!-- Breadcrumb -->
-    <nav class="pub-breadcrumb" aria-label="Breadcrumb">
+    <nav class="gaam-breadcrumb" aria-label="Breadcrumb">
         <a href="<?= BASE_URL ?>pages/public/home.php">Home</a>
         <i class="fa-solid fa-chevron-right"></i>
         <a href="<?= BASE_URL ?>pages/public/product-catalog.php">Catalog</a>
@@ -56,94 +56,94 @@ include __DIR__ . '/../../includes/header-public.php';
     </nav>
 
     <!-- Product Layout -->
-    <div class="pub-detail-layout">
+    <div class="gaam-detail-layout">
 
         <!-- Product Image -->
-        <div class="pub-detail-gallery">
-            <div class="pub-detail-gallery__main">
+        <div class="gaam-detail-gallery">
+            <div class="gaam-detail-gallery__main">
                 <img id="mainProductImg"
                      src="<?= e($imgMain) ?>"
                      alt="<?= e($product['name_product']) ?>"
                      loading="eager" />
                 <?php if ($product['quantity_product'] <= 0): ?>
-                <div class="pub-detail-gallery__badge pub-detail-gallery__badge--oos">Out of Stock</div>
+                <div class="gaam-detail-gallery__badge gaam-detail-gallery__badge--oos">Out of Stock</div>
                 <?php elseif ($product['quantity_product'] <= 5): ?>
-                <div class="pub-detail-gallery__badge pub-detail-gallery__badge--low">Only <?= (int)$product['quantity_product'] ?> left</div>
+                <div class="gaam-detail-gallery__badge gaam-detail-gallery__badge--low">Only <?= (int)$product['quantity_product'] ?> left</div>
                 <?php endif; ?>
             </div>
         </div>
 
         <!-- Product Info -->
-        <div class="pub-detail-info">
-            <p class="pub-detail-info__category"><?= e($product['name_categorie']) ?></p>
-            <h1 class="pub-detail-info__name"><?= e($product['name_product']) ?></h1>
-            <div class="pub-detail-info__price-wrap">
-                <span class="pub-detail-info__price">$<?= number_format($product['price'], 2) ?></span>
+        <div class="gaam-detail-info">
+            <p class="gaam-detail-info__category"><?= e($product['name_categorie']) ?></p>
+            <h1 class="gaam-detail-info__name"><?= e($product['name_product']) ?></h1>
+            <div class="gaam-detail-info__price-wrap">
+                <span class="gaam-detail-info__price">$<?= number_format($product['price'], 2) ?></span>
             </div>
 
             <?php if ($product['description_product']): ?>
-            <p class="pub-detail-info__desc"><?= e($product['description_product']) ?></p>
+            <p class="gaam-detail-info__desc"><?= e($product['description_product']) ?></p>
             <?php endif; ?>
 
             <!-- Selectors -->
-            <div class="pub-detail-selectors">
-                <p class="pub-selector-label">Select Finish</p>
-                <div class="pub-finish-options">
-                    <button class="pub-finish-dot pub-finish-dot--navy pub-finish-dot--active" data-color="Navy" aria-label="Navy finish"></button>
-                    <button class="pub-finish-dot pub-finish-dot--silver" data-color="Silver" aria-label="Silver finish"></button>
-                    <button class="pub-finish-dot pub-finish-dot--gold" data-color="Gold" aria-label="Gold finish"></button>
+            <div class="gaam-detail-selectors">
+                <p class="gaam-selector-label">Select Finish</p>
+                <div class="gaam-finish-options">
+                    <button class="gaam-finish-dot gaam-finish-dot--navy gaam-finish-dot--active" data-color="Navy" aria-label="Navy finish"></button>
+                    <button class="gaam-finish-dot gaam-finish-dot--silver" data-color="Silver" aria-label="Silver finish"></button>
+                    <button class="gaam-finish-dot gaam-finish-dot--gold" data-color="Gold" aria-label="Gold finish"></button>
                 </div>
 
-                <p class="pub-selector-label">Size</p>
-                <div class="pub-size-options">
-                    <button class="pub-size-btn pub-size-btn--active">S</button>
-                    <button class="pub-size-btn">M</button>
-                    <button class="pub-size-btn">L</button>
-                    <button class="pub-size-btn">XL</button>
+                <p class="gaam-selector-label">Size</p>
+                <div class="gaam-size-options">
+                    <button class="gaam-size-btn gaam-size-btn--active">S</button>
+                    <button class="gaam-size-btn">M</button>
+                    <button class="gaam-size-btn">L</button>
+                    <button class="gaam-size-btn">XL</button>
                 </div>
 
-                <p class="pub-selector-label">Quantity</p>
-                <div class="pub-qty-wrap">
-                    <button class="pub-qty-btn" id="qtyMinus" aria-label="Decrease">−</button>
-                    <input type="number" id="qtyInput" class="pub-qty-input" value="1" min="1"
+                <p class="gaam-selector-label">Quantity</p>
+                <div class="gaam-qty-wrap">
+                    <button class="gaam-qty-btn" id="qtyMinus" aria-label="Decrease">−</button>
+                    <input type="number" id="qtyInput" class="gaam-qty-input" value="1" min="1"
                            max="<?= max(1, (int)$product['quantity_product']) ?>">
-                    <button class="pub-qty-btn" id="qtyPlus" aria-label="Increase">+</button>
+                    <button class="gaam-qty-btn" id="qtyPlus" aria-label="Increase">+</button>
                 </div>
             </div>
 
             <!-- CTA Buttons -->
-            <div class="pub-detail-cta">
+            <div class="gaam-detail-cta">
                 <?php if ($product['quantity_product'] > 0): ?>
-                <button id="addToCartBtn" class="pub-btn pub-btn--primary pub-btn--lg pub-btn--full">
+                <button id="addToCartBtn" class="gaam-btn gaam-btn--primary gaam-btn--lg gaam-btn--full">
                     <i class="fa-solid fa-bag-shopping"></i> Add to Cart
                 </button>
-                <a id="buyNowBtn" href="<?= BASE_URL ?>pages/public/shipping.php" class="pub-btn pub-btn--dark pub-btn--lg pub-btn--full">
+                <a id="buyNowBtn" href="<?= BASE_URL ?>pages/public/shipping.php" class="gaam-btn gaam-btn--dark gaam-btn--lg gaam-btn--full">
                     Buy Now — $<?= number_format($product['price'], 2) ?>
                 </a>
                 <?php else: ?>
-                <button class="pub-btn pub-btn--disabled pub-btn--lg pub-btn--full" disabled>
+                <button class="gaam-btn gaam-btn--disabled gaam-btn--lg gaam-btn--full" disabled>
                     Out of Stock
                 </button>
                 <?php endif; ?>
             </div>
 
             <!-- Feature cards -->
-            <div class="pub-feature-row">
-                <div class="pub-feature-card">
+            <div class="gaam-feature-row">
+                <div class="gaam-feature-card">
                     <i class="fa-solid fa-shield-halved"></i>
                     <div>
                         <strong>Quality</strong>
                         <span>Certified craftsmanship</span>
                     </div>
                 </div>
-                <div class="pub-feature-card">
+                <div class="gaam-feature-card">
                     <i class="fa-solid fa-truck"></i>
                     <div>
                         <strong>Free Shipping</strong>
                         <span>On orders over $200</span>
                     </div>
                 </div>
-                <div class="pub-feature-card">
+                <div class="gaam-feature-card">
                     <i class="fa-solid fa-rotate-left"></i>
                     <div>
                         <strong>Easy Returns</strong>
@@ -156,34 +156,34 @@ include __DIR__ . '/../../includes/header-public.php';
 
     <!-- Related Products -->
     <?php if (!empty($related)): ?>
-    <section class="pub-related">
-        <div class="pub-container">
-            <div class="pub-section__header">
-                <h2 class="pub-section__title">You May Also Like</h2>
+    <section class="gaam-related">
+        <div class="gaam-container">
+            <div class="gaam-section__header">
+                <h2 class="gaam-section__title">You May Also Like</h2>
                 <a href="<?= BASE_URL ?>pages/public/product-catalog.php?category=<?= (int)$product['id_categorie'] ?>"
-                   class="pub-see-all">See All &rsaquo;</a>
+                   class="gaam-see-all">See All &rsaquo;</a>
             </div>
-            <div class="pub-product-list">
+            <div class="gaam-product-list">
                 <?php foreach ($related as $r):
                     $rIsUrl = str_starts_with($r['product_image'] ?? '', 'http');
                     $rImg   = $rIsUrl ? $r['product_image']
                                      : BASE_URL . 'assets/images/products/' . $r['product_image'];
                 ?>
-                <div class="pub-product-card">
+                <div class="gaam-product-card">
                     <a href="<?= BASE_URL ?>pages/public/product-detail.php?id=<?= (int)$r['id_product'] ?>"
-                       class="pub-product-card__img-wrap">
+                       class="gaam-product-card__img-wrap">
                         <img src="<?= e($rImg) ?>" alt="<?= e($r['name_product']) ?>" loading="lazy" />
-                        <div class="pub-product-card__overlay">
-                            <span class="pub-product-card__view">View Product</span>
+                        <div class="gaam-product-card__overlay">
+                            <span class="gaam-product-card__view">View Product</span>
                         </div>
                     </a>
-                    <div class="pub-product-card__body">
-                        <div class="pub-product-card__row">
-                            <h3 class="pub-product-card__name"><?= e($r['name_product']) ?></h3>
-                            <span class="pub-product-card__price">$<?= number_format($r['price'], 0) ?></span>
+                    <div class="gaam-product-card__body">
+                        <div class="gaam-product-card__row">
+                            <h3 class="gaam-product-card__name"><?= e($r['name_product']) ?></h3>
+                            <span class="gaam-product-card__price">$<?= number_format($r['price'], 0) ?></span>
                         </div>
                         <a href="<?= BASE_URL ?>pages/public/product-detail.php?id=<?= (int)$r['id_product'] ?>"
-                           class="pub-product-card__cta">
+                           class="gaam-product-card__cta">
                             <i class="fa-solid fa-bag-shopping"></i> View
                         </a>
                     </div>
@@ -197,14 +197,14 @@ include __DIR__ . '/../../includes/header-public.php';
 </main>
 
 <!-- Footer public -->
-<footer class="pub-footer">
-    <div class="pub-container pub-footer__inner">
-        <div class="pub-footer__brand">
-            <h2 class="pub-footer__logo">GAAM</h2>
-            <p class="pub-footer__tagline">Architectural Integrity. Timeless Modernity.</p>
+<footer class="gaam-footer">
+    <div class="gaam-container gaam-footer__inner">
+        <div class="gaam-footer__brand">
+            <h2 class="gaam-footer__logo">GAAM</h2>
+            <p class="gaam-footer__tagline">Architectural Integrity. Timeless Modernity.</p>
         </div>
-        <div class="pub-footer__cols">
-            <div class="pub-footer__col">
+        <div class="gaam-footer__cols">
+            <div class="gaam-footer__col">
                 <h4>Navigation</h4>
                 <ul>
                     <li><a href="<?= BASE_URL ?>pages/public/home.php">Home</a></li>
@@ -213,7 +213,7 @@ include __DIR__ . '/../../includes/header-public.php';
             </div>
         </div>
     </div>
-    <div class="pub-footer__bottom">
+    <div class="gaam-footer__bottom">
         <p>&copy; <?= date('Y') ?> GAAM. All rights reserved.</p>
     </div>
 </footer>
@@ -236,18 +236,18 @@ include __DIR__ . '/../../includes/header-public.php';
     });
 
     // Finish dot selector
-    document.querySelectorAll('.pub-finish-dot').forEach(btn => {
+    document.querySelectorAll('.gaam-finish-dot').forEach(btn => {
         btn.addEventListener('click', () => {
-            document.querySelectorAll('.pub-finish-dot').forEach(b => b.classList.remove('pub-finish-dot--active'));
-            btn.classList.add('pub-finish-dot--active');
+            document.querySelectorAll('.gaam-finish-dot').forEach(b => b.classList.remove('gaam-finish-dot--active'));
+            btn.classList.add('gaam-finish-dot--active');
         });
     });
 
     // Size selector 
-    document.querySelectorAll('.pub-size-btn').forEach(btn => {
+    document.querySelectorAll('.gaam-size-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            document.querySelectorAll('.pub-size-btn').forEach(b => b.classList.remove('pub-size-btn--active'));
-            btn.classList.add('pub-size-btn--active');
+            document.querySelectorAll('.gaam-size-btn').forEach(b => b.classList.remove('gaam-size-btn--active'));
+            btn.classList.add('gaam-size-btn--active');
         });
     });
 

@@ -71,66 +71,66 @@ function build_qs(array $overrides = []): string {
 include __DIR__ . '/../../includes/header-public.php';
 ?>
 
-<main class="pub-catalog-page">
+<main class="gaam-catalog-page">
 
     <!-- Page Header -->
-    <div class="pub-page-header">
-        <p class="pub-page-header__tag">Curated Selection</p>
-        <h1 class="pub-page-header__title">Living Essentials</h1>
+    <div class="gaam-page-header">
+        <p class="gaam-page-header__tag">Curated Selection</p>
+        <h1 class="gaam-page-header__title">Living Essentials</h1>
     </div>
 
-    <div class="pub-catalog-layout">
+    <div class="gaam-catalog-layout">
 
         <!-- Sidebar Filters -->
-        <aside class="pub-sidebar" id="pub-sidebar">
-            <div class="pub-sidebar__inner">
+        <aside class="gaam-sidebar" id="gaam-sidebar">
+            <div class="gaam-sidebar__inner">
 
                 <!-- Mobile close -->
-                <button class="pub-sidebar__close" id="pub-sidebar-close" aria-label="Close filters">
+                <button class="gaam-sidebar__close" id="gaam-sidebar-close" aria-label="Close filters">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
 
-                <h3 class="pub-sidebar__heading">Category</h3>
-                <div class="pub-filter-tabs">
+                <h3 class="gaam-sidebar__heading">Category</h3>
+                <div class="gaam-filter-tabs">
                     <a href="?<?= build_qs(['category' => null, 'page' => 1]) ?>"
-                       class="pub-filter-tab <?= !$selected_cat ? 'pub-filter-tab--active' : '' ?>">
+                       class="gaam-filter-tab <?= !$selected_cat ? 'gaam-filter-tab--active' : '' ?>">
                         All
                     </a>
                     <?php foreach ($categories as $cat): ?>
                     <a href="?<?= build_qs(['category' => $cat['id_categorie'], 'page' => 1]) ?>"
-                       class="pub-filter-tab <?= $selected_cat === (int)$cat['id_categorie'] ? 'pub-filter-tab--active' : '' ?>">
+                       class="gaam-filter-tab <?= $selected_cat === (int)$cat['id_categorie'] ? 'gaam-filter-tab--active' : '' ?>">
                         <?= e($cat['name_categorie']) ?>
                     </a>
                     <?php endforeach; ?>
                 </div>
 
                 <!-- Price range -->
-                <div class="pub-filter-section">
-                    <h3 class="pub-sidebar__heading">Price Range</h3>
+                <div class="gaam-filter-section">
+                    <h3 class="gaam-sidebar__heading">Price Range</h3>
                     <form method="GET" id="price-form">
                         <?php if ($selected_cat): ?>
                         <input type="hidden" name="category" value="<?= $selected_cat ?>">
                         <?php endif; ?>
                         <input type="hidden" name="sort" value="<?= e($sort) ?>">
 
-                        <div class="pub-price-range">
-                            <div class="pub-price-labels">
+                        <div class="gaam-price-range">
+                            <div class="gaam-price-labels">
                                 <span>$<span id="labelMin"><?= (int)$min_price ?></span></span>
                                 <span>$<span id="labelMax"><?= (int)$max_price ?></span></span>
                             </div>
-                            <div class="pub-range-wrap">
-                                <div class="pub-range-track">
-                                    <div class="pub-range-fill" id="rangeFill"></div>
+                            <div class="gaam-range-wrap">
+                                <div class="gaam-range-track">
+                                    <div class="gaam-range-fill" id="rangeFill"></div>
                                 </div>
-                                <input type="range" class="pub-range" id="rangeMin"
+                                <input type="range" class="gaam-range" id="rangeMin"
                                        name="min_price" min="0" max="2000"
                                        value="<?= (int)$min_price ?>" step="10">
-                                <input type="range" class="pub-range" id="rangeMax"
+                                <input type="range" class="gaam-range" id="rangeMax"
                                        name="max_price" min="0" max="2000"
                                        value="<?= (int)($max_price >= 9999 ? 2000 : $max_price) ?>" step="10">
                             </div>
                         </div>
-                        <button type="submit" class="pub-btn pub-btn--sm pub-btn--primary" style="width:100%;margin-top:1rem;">
+                        <button type="submit" class="gaam-btn gaam-btn--sm gaam-btn--primary" style="width:100%;margin-top:1rem;">
                             Apply Filter
                         </button>
                     </form>
@@ -140,22 +140,22 @@ include __DIR__ . '/../../includes/header-public.php';
         </aside>
 
         <!-- Sidebar overlay (mobile) -->
-        <div class="pub-sidebar-overlay" id="pub-sidebar-overlay"></div>
+        <div class="gaam-sidebar-overlay" id="gaam-sidebar-overlay"></div>
 
         <!-- ── Products Area ── -->
-        <div class="pub-catalog-main">
+        <div class="gaam-catalog-main">
 
             <!-- Sort / Filter bar -->
-            <div class="pub-filter-bar">
-                <button class="pub-btn pub-btn--sm pub-btn--ghost" id="pub-filter-toggle">
+            <div class="gaam-filter-bar">
+                <button class="gaam-btn gaam-btn--sm gaam-btn--ghost" id="gaam-filter-toggle">
                     <i class="fa-solid fa-sliders"></i> Filters
                 </button>
-                <p class="pub-filter-bar__count">
+                <p class="gaam-filter-bar__count">
                     Showing <?= count($products) ?> of <?= $total_products ?> products
                 </p>
-                <div class="pub-filter-bar__sort">
+                <div class="gaam-filter-bar__sort">
                     <label for="sort-select">Sort:</label>
-                    <select id="sort-select" class="pub-select"
+                    <select id="sort-select" class="gaam-select"
                             onchange="location.href='?<?= build_qs(['sort' => '__SORT__', 'page' => 1]) ?>'.replace('__SORT__', this.value)">
                         <option value="featured"   <?= $sort === 'featured'   ? 'selected' : '' ?>>Featured</option>
                         <option value="price_asc"  <?= $sort === 'price_asc'  ? 'selected' : '' ?>>Price: Low to High</option>
@@ -166,13 +166,13 @@ include __DIR__ . '/../../includes/header-public.php';
             </div>
 
             <!-- Product Grid -->
-            <div class="pub-product-grid">
+            <div class="gaam-product-grid">
                 <?php if (empty($products)): ?>
-                    <div class="pub-empty-state">
+                    <div class="gaam-empty-state">
                         <i class="fa-solid fa-box-open"></i>
                         <p>No products found for the selected filters.</p>
                         <a href="?<?= build_qs(['category' => null, 'min_price' => 0, 'max_price' => 9999, 'page' => 1]) ?>"
-                           class="pub-btn pub-btn--primary">Clear Filters</a>
+                           class="gaam-btn gaam-btn--primary">Clear Filters</a>
                     </div>
                 <?php endif; ?>
 
@@ -182,23 +182,23 @@ include __DIR__ . '/../../includes/header-public.php';
                         ? $p['product_image']
                         : BASE_URL . 'assets/images/products/' . $p['product_image'];
                 ?>
-                <div class="pub-product-card">
+                <div class="gaam-product-card">
                     <a href="<?= BASE_URL ?>pages/public/product-detail.php?id=<?= (int)$p['id_product'] ?>"
-                       class="pub-product-card__img-wrap">
+                       class="gaam-product-card__img-wrap">
                         <img src="<?= e($imgSrc) ?>"
                              alt="<?= e($p['name_product']) ?>"
                              loading="lazy" />
-                        <div class="pub-product-card__overlay">
-                            <span class="pub-product-card__view">View Product</span>
+                        <div class="gaam-product-card__overlay">
+                            <span class="gaam-product-card__view">View Product</span>
                         </div>
                     </a>
-                    <div class="pub-product-card__body">
-                        <p class="pub-product-card__category"><?= e($p['name_categorie']) ?></p>
-                        <div class="pub-product-card__row">
-                            <h3 class="pub-product-card__name"><?= e($p['name_product']) ?></h3>
-                            <span class="pub-product-card__price">$<?= number_format($p['price'], 0) ?></span>
+                    <div class="gaam-product-card__body">
+                        <p class="gaam-product-card__category"><?= e($p['name_categorie']) ?></p>
+                        <div class="gaam-product-card__row">
+                            <h3 class="gaam-product-card__name"><?= e($p['name_product']) ?></h3>
+                            <span class="gaam-product-card__price">$<?= number_format($p['price'], 0) ?></span>
                         </div>
-                        <button class="pub-product-card__cta btn-add-to-cart"
+                        <button class="gaam-product-card__cta btn-add-to-cart"
                                 data-product-id="<?= (int)$p['id_product'] ?>"
                                 data-name="<?= e($p['name_product']) ?>"
                                 data-desc="<?= e($p['description_product']) ?>"
@@ -214,24 +214,24 @@ include __DIR__ . '/../../includes/header-public.php';
 
             <!-- Pagination -->
             <?php if ($total_pages > 1): ?>
-            <nav class="pub-pagination" aria-label="Products pagination">
+            <nav class="gaam-pagination" aria-label="Products pagination">
                 <?php if ($page_num > 1): ?>
                 <a href="?<?= build_qs(['page' => $page_num - 1]) ?>"
-                   class="pub-pagination__btn" aria-label="Previous">
+                   class="gaam-pagination__btn" aria-label="Previous">
                     <i class="fa-solid fa-chevron-left"></i>
                 </a>
                 <?php endif; ?>
 
                 <?php for ($i = 1; $i <= $total_pages; $i++): ?>
                 <a href="?<?= build_qs(['page' => $i]) ?>"
-                   class="pub-pagination__btn <?= $i === $page_num ? 'pub-pagination__btn--active' : '' ?>">
+                   class="gaam-pagination__btn <?= $i === $page_num ? 'gaam-pagination__btn--active' : '' ?>">
                     <?= $i ?>
                 </a>
                 <?php endfor; ?>
 
                 <?php if ($page_num < $total_pages): ?>
                 <a href="?<?= build_qs(['page' => $page_num + 1]) ?>"
-                   class="pub-pagination__btn" aria-label="Next">
+                   class="gaam-pagination__btn" aria-label="Next">
                     <i class="fa-solid fa-chevron-right"></i>
                 </a>
                 <?php endif; ?>
@@ -244,14 +244,14 @@ include __DIR__ . '/../../includes/header-public.php';
 </main>
 
 <!-- Footer public -->
-<footer class="pub-footer">
-    <div class="pub-container pub-footer__inner">
-        <div class="pub-footer__brand">
-            <h2 class="pub-footer__logo">GAAM</h2>
-            <p class="pub-footer__tagline">Architectural Integrity. Timeless Modernity.</p>
+<footer class="gaam-footer">
+    <div class="gaam-container gaam-footer__inner">
+        <div class="gaam-footer__brand">
+            <h2 class="gaam-footer__logo">GAAM</h2>
+            <p class="gaam-footer__tagline">Architectural Integrity. Timeless Modernity.</p>
         </div>
-        <div class="pub-footer__cols">
-            <div class="pub-footer__col">
+        <div class="gaam-footer__cols">
+            <div class="gaam-footer__col">
                 <h4>Navigation</h4>
                 <ul>
                     <li><a href="<?= BASE_URL ?>pages/public/home.php">Home</a></li>
@@ -259,7 +259,7 @@ include __DIR__ . '/../../includes/header-public.php';
                     <li><a href="<?= BASE_URL ?>pages/public/cart.php">Cart</a></li>
                 </ul>
             </div>
-            <div class="pub-footer__col">
+            <div class="gaam-footer__col">
                 <h4>Account</h4>
                 <ul>
                     <li><a href="<?= BASE_URL ?>pages/customer/user-profil.php">My Profile</a></li>
@@ -268,7 +268,7 @@ include __DIR__ . '/../../includes/header-public.php';
             </div>
         </div>
     </div>
-    <div class="pub-footer__bottom">
+    <div class="gaam-footer__bottom">
         <p>&copy; <?= date('Y') ?> GAAM. All rights reserved.</p>
     </div>
 </footer>
@@ -276,13 +276,13 @@ include __DIR__ . '/../../includes/header-public.php';
 <script>
 // Sidebar filter toggle (mobile)
 (function () {
-    const btn     = document.getElementById('pub-filter-toggle');
-    const sidebar = document.getElementById('pub-sidebar');
-    const overlay = document.getElementById('pub-sidebar-overlay');
-    const close   = document.getElementById('pub-sidebar-close');
+    const btn     = document.getElementById('gaam-filter-toggle');
+    const sidebar = document.getElementById('gaam-sidebar');
+    const overlay = document.getElementById('gaam-sidebar-overlay');
+    const close   = document.getElementById('gaam-sidebar-close');
 
-    function openSidebar()  { sidebar.classList.add('pub-sidebar--open'); overlay.classList.add('pub-sidebar-overlay--show'); }
-    function closeSidebar() { sidebar.classList.remove('pub-sidebar--open'); overlay.classList.remove('pub-sidebar-overlay--show'); }
+    function openSidebar()  { sidebar.classList.add('gaam-sidebar--open'); overlay.classList.add('gaam-sidebar-overlay--show'); }
+    function closeSidebar() { sidebar.classList.remove('gaam-sidebar--open'); overlay.classList.remove('gaam-sidebar-overlay--show'); }
 
     btn?.addEventListener('click', openSidebar);
     close?.addEventListener('click', closeSidebar);
