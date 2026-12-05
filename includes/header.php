@@ -1,25 +1,16 @@
-<?php 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+<?php
 require_once __DIR__ . '/functions.php';
-require_once __DIR__ . '/config.php';
 
 $defaultImg = BASE_URL . 'assets/images/avatars/emptyUserImg.png';
 
 if (!empty($_SESSION['profile_image'])) {
-    $role = (int)$_SESSION['role'];
-    // Admin
-    if ($role === 1) { 
-        $profileImg = BASE_URL . 'assets/images/users/admin/' . e($_SESSION['profile_image']);
-    
-    // Seller
-    } elseif ($role === 2) { 
-        $profileImg = BASE_URL . 'assets/images/users/vendor/' . e($_SESSION['profile_image']);
-    // Customer
-    } else { 
-        $profileImg = BASE_URL . 'assets/images/users/' . e($_SESSION['profile_image']);
-    }
+    // basename() : le nom de fichier ne peut pas contenir de "../"
+    $imgFile = basename($_SESSION['profile_image']);
+    $profileImg = match ((int) ($_SESSION['role'] ?? 0)) {
+        ROLE_ADMIN  => BASE_URL . 'assets/images/users/admin/' . $imgFile,
+        ROLE_SELLER => BASE_URL . 'assets/images/users/vendor/' . $imgFile,
+        default     => BASE_URL . 'assets/images/users/' . $imgFile,
+    };
 } else {
     $profileImg = $defaultImg;
 }
@@ -38,11 +29,16 @@ if (!empty($_SESSION['profile_image'])) {
     />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-    <?php if($header === 'customer-nav'): ?>
+    <?php if(($header ?? '') === 'customer-nav'): ?>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <?php endif; ?>
     <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/main.css" />
     <title><?php echo isset($headerTitle) ? e($headerTitle) : "GAAM"; ?></title>
+    <meta name="csrf-token" content="<?= e(csrf_token()) ?>" />
+    <script>
+      const BASE_URL = <?= json_encode(BASE_URL, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) ?>;
+      const CSRF_TOKEN = <?= json_encode(csrf_token(), JSON_HEX_TAG) ?>;
+    </script>
     <script defer src="<?= BASE_URL ?>assets/js/components/navbar.js"></script>
     <?php if(!isset($disableFormJS)): ?>
     <script defer src="<?= BASE_URL ?>assets/js/components/form.js"></script>
@@ -55,11 +51,11 @@ if (!empty($_SESSION['profile_image'])) {
     <script type="module" defer src="<?= BASE_URL . $pathJSModule ?>"></script>
     <?php endif; ?>
 
-    <?php if($headerTitle === 'Admin Dashboard' || $headerTitle === 'GAAM Seller'): ?>
+    <?php if(in_array($headerTitle ?? '', ['Admin Dashboard', 'GAAM Seller'], true)): ?>
       <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <?php endif; ?>
 
-    <?php if($headerTitle === 'Admin Dashboard'): ?>
+    <?php if(($headerTitle ?? '') === 'Admin Dashboard'): ?>
       <script defer src="<?= BASE_URL . 'assets/js/pages/admin/dashboard.js' ?>"></script>
     <?php endif; ?>
   </head>
@@ -111,7 +107,7 @@ if (!empty($_SESSION['profile_image'])) {
             />
           </div>
           <h2 class="username"><?= e($_SESSION['username'] ?? '') ?> <?= e($_SESSION['lastname'] ?? '') ?></h2>
-          <span class="sub-heading txt-center"><?= e(ucfirst($_SESSION['role_name']) ?? '') ?></span>
+          <span class="sub-heading txt-center"><?= e(ucfirst($_SESSION['role_name'] ?? '')) ?></span>
         </div>
 
         <hr class="navigation-profile-card__separator" />
@@ -243,13 +239,10 @@ if (!empty($_SESSION['profile_image'])) {
       </a>
     </nav>
   </div>
-  <script>
-    const BASE_URL = "<?= BASE_URL ?>";
-  </script>
 <?php elseif(isset($header) && $header === 'custom-nav'): ?>
     <nav class="navigation">
       <div class="navigation-left">
-        <a class="navigation__backwards" href="<?= $backLink ?? '#' ?>">&lsaquo;</a>
+        <a class="navigation__backwards" href="<?= e($backLink ?? '#') ?>">&lsaquo;</a>
         <div class="navigation__logo">
           <h1 id="navigation__logo"><?= e($headerTitle) ?></h1>
         </div>
@@ -263,7 +256,6 @@ if (!empty($_SESSION['profile_image'])) {
         />
       </div>
     </nav>
-    <script>const BASE_URL = "<?= BASE_URL ?>"</script>
 
 
     <?php elseif(isset($header) && $header === 'vendor-nav'): ?>
@@ -303,7 +295,7 @@ if (!empty($_SESSION['profile_image'])) {
             <img class="user-profile__icon" src="<?= e($profileImg) ?>"/>
           </div>
           <h2 class="username"><?= e($_SESSION['username'] ?? '') ?> <?= e($_SESSION['lastname'] ?? '') ?></h2>
-          <span class="sub-heading txt-center"><?= e(ucfirst($_SESSION['role_name']) ?? '') ?></span>
+          <span class="sub-heading txt-center"><?= e(ucfirst($_SESSION['role_name'] ?? '')) ?></span>
         </div>
         <hr class="navigation-profile-card__separator" />
         <ul class="profile-card__links">
@@ -370,7 +362,6 @@ if (!empty($_SESSION['profile_image'])) {
       </a>
       </nav>
     </div>
-    <script>const BASE_URL = "<?= BASE_URL ?>";</script>
 
   <?php elseif(isset($header) && $header === 'customer-nav'): ?>
         <nav class="navigation">
@@ -409,7 +400,7 @@ if (!empty($_SESSION['profile_image'])) {
             <img class="user-profile__icon" src="<?= e($profileImg) ?>"/>
           </div>
           <h2 class="username"><?= e($_SESSION['username'] ?? '') ?> <?= e($_SESSION['lastname'] ?? '') ?></h2>
-          <span class="sub-heading txt-center"><?= e(ucfirst($_SESSION['role_name']) ?? '') ?></span>
+          <span class="sub-heading txt-center"><?= e(ucfirst($_SESSION['role_name'] ?? '')) ?></span>
         </div>
         <hr class="navigation-profile-card__separator" />
         <ul class="profile-card__links">
@@ -491,6 +482,5 @@ if (!empty($_SESSION['profile_image'])) {
       </a>
       </nav>
     </div>
-    <script>const BASE_URL = "<?= BASE_URL ?>";</script>
 
 <?php endif; ?>

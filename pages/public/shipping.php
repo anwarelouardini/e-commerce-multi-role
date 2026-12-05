@@ -1,26 +1,18 @@
 <?php
-session_start();
-require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/../../includes/functions.php';
-require_once __DIR__ . '/../../db.php';
 
-// Protection : l'utilisateur doit être connecté
-if (!isset($_SESSION['user_id'])) {
-    header('Location: ' . BASE_URL . 'pages/authentification/login.php');
-    exit;
-}
+// Protection : réservé aux clients connectés
+require_role(ROLE_CUSTOMER);
 
 $userId = (int)$_SESSION['user_id'];
 
 // Pré-remplir le formulaire avec les données du profil
-$sql  = "SELECT u.username, u.lastname, c.address_customer
-         FROM users u
-         LEFT JOIN customers c ON c.id_user = u.id_user
-         WHERE u.id_user = ?";
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("i", $userId);
-$stmt->execute();
-$row = $stmt->get_result()->fetch_assoc();
+$stmt = $pdo->prepare("SELECT u.username, u.lastname, c.address_customer
+                       FROM users u
+                       LEFT JOIN customers c ON c.id_user = u.id_user
+                       WHERE u.id_user = ?");
+$stmt->execute([$userId]);
+$row = $stmt->fetch() ?: [];
 
 $firstName = $row['username']          ?? '';
 $lastName  = $row['lastname']          ?? '';
@@ -54,28 +46,29 @@ require_once __DIR__ . '/../../includes/header.php';
     <section class="checkout-form">
       <h2 class="section-title">Shipping Address <span class="step-hint">Step 2 of 3</span></h2>
       
-      <form action="history.php" method="POST"> 
+      <form action="history.php" method="POST">
+        <?= csrf_field() ?> 
         
         <div class="form-grid">
           <div class="input-group">
             <label>FIRST NAME</label>
-            <input type="text" name="first_name" placeholder="Julian" value="<?php echo htmlspecialchars($firstName); ?>" required>
+            <input type="text" name="first_name" maxlength="50" placeholder="Julian" value="<?= e($firstName) ?>" required>
           </div>
           <div class="input-group">
             <label>LAST NAME</label>
-            <input type="text" name="last_name" placeholder="Meridian" value="<?php echo htmlspecialchars($lastName); ?>" required>
+            <input type="text" name="last_name" maxlength="50" placeholder="Meridian" value="<?= e($lastName) ?>" required>
           </div>
           <div class="input-group full-width">
             <label>ADDRESS</label>
-            <input type="text" name="address" placeholder="1248 Editorial Way, Suite 400" value="<?php echo htmlspecialchars($address); ?>" required>
+            <input type="text" name="address" maxlength="255" placeholder="1248 Editorial Way, Suite 400" value="<?= e($address) ?>" required>
           </div>
           <div class="input-group">
             <label>CITY</label>
-            <input type="text" name="city" placeholder="New York" required>
+            <input type="text" name="city" maxlength="100" placeholder="New York" required>
           </div>
           <div class="input-group">
             <label>POSTAL CODE</label>
-            <input type="text" name="postal_code" placeholder="10001" required>
+            <input type="text" name="postal_code" maxlength="20" placeholder="10001" required>
           </div>
         </div>
 

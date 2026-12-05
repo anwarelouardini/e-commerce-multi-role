@@ -37,10 +37,13 @@ export const initCategoryManager = function (
 
       try {
         const res = await fetch(
-          "/e-commerce-multi-role/pages/vendor/add-category.php",
+          BASE_URL + "pages/vendor/add-category.php",
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": CSRF_TOKEN,
+      },
             body: JSON.stringify({ name }),
           },
         );

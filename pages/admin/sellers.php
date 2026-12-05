@@ -1,6 +1,7 @@
 <?php 
-require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/functions.php';
+
+require_role(ROLE_ADMIN);
 
 $sellers = getSellers($pdo);
 $activeSellers = array_filter($sellers, fn($seller) => $seller['status'] === 'active');

@@ -1,13 +1,8 @@
 <?php
-session_start();
-require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
-// Protection : l'utilisateur doit être connecté
-if (!isset($_SESSION['user_id'])) {
-    header('Location: ' . BASE_URL . 'pages/authentification/login.php');
-    exit;
-}
+// Protection : réservé aux clients connectés
+require_role(ROLE_CUSTOMER);
 
 // Header
 $header      = 'customer-nav';

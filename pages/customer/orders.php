@@ -1,22 +1,8 @@
 <?php
-session_start();
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
-define('ROLE_ADMIN',    1);
-define('ROLE_SELLER',   2);
-define('ROLE_CUSTOMER', 3);
 
-if (!isset($_SESSION['user_id'])) {
-    header('Location: ' . BASE_URL . 'pages/authentification/login.php');
-    exit;
-}
-
-if ((int)$_SESSION['role'] === ROLE_SELLER) {
-    header('Location: ' . BASE_URL . 'pages/vendor/seller-profile.php');
-    exit;
-}
+require_role(ROLE_CUSTOMER);
 
 $userId = (int)$_SESSION['user_id'];
 
@@ -116,15 +102,15 @@ require_once __DIR__ . '/../../includes/header.php';
               <div style="display: flex; align-items: center; gap: 2rem;">
                 <div>
                   <p style="font-size: 1.1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--secondary);">Order ID</p>
-                  <p style="font-size: 1.4rem; font-weight: 700; color: var(--text-primary);">#<?= str_pad($order['id_order'], 4, '0', STR_PAD_LEFT) ?></p>
+                  <p style="font-size: 1.4rem; font-weight: 700; color: var(--text-primary);">#<?= str_pad((string) (int) $order['id_order'], 4, '0', STR_PAD_LEFT) ?></p>
                 </div>
                 <div>
                   <p style="font-size: 1.1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--secondary);">Date</p>
                   <p style="font-size: 1.3rem; color: var(--neutral);"><?= date('M j, Y', strtotime($order['date_order'])) ?></p>
                 </div>
               </div>
-              <span class="status-indicator status-indicator--<?= statusIndicatorClass($order['order_status']) ?>">
-                <?= statusLabel($order['order_status']) ?>
+              <span class="status-indicator status-indicator--<?= e(statusIndicatorClass($order['order_status'])) ?>">
+                <?= e(statusLabel($order['order_status'])) ?>
               </span>
             </div>
 
@@ -132,7 +118,7 @@ require_once __DIR__ . '/../../includes/header.php';
             <div style="display: flex; align-items: center; gap: 2rem; padding: 2rem;">
               <div class="order-img-wrap">
                 <img
-                  src="<?= BASE_URL ?>assets/images/products/<?= htmlspecialchars($order['product_image'] ?? 'placeholder.jpg') ?>"
+                  src="<?= e(product_image_url($order['product_image'] ?? '')) ?>"
                   alt="<?= htmlspecialchars($order['name_product']) ?>"
                   class="order-img"
                   onerror="this.src='<?= BASE_URL ?>assets/images/users/emptyImgUser.jpg'"

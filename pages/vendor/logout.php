@@ -1,10 +1,3 @@
 <?php
-// ============================================================
-//  logout.php — Destruction de la session
-// ============================================================
-session_start();
-session_unset();
-session_destroy();
-header('Location: ../authentification/login.php');
-
-exit;
+// Déconnexion : même traitement pour tous les rôles
+require __DIR__ . '/../authentification/logout.php';

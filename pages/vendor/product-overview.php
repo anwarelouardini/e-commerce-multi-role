@@ -1,10 +1,8 @@
 <?php
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
-session_start();
-$sellerId = (int)$_SESSION['id_seller'];
+require_role(ROLE_SELLER);
+$sellerId = current_seller_id($pdo);
 
 $products = getProductBySeller($pdo, $sellerId);
 $categories = getCategories($pdo);
@@ -128,7 +126,7 @@ require_once __DIR__ . '/../../includes/header.php';
                     <div class="product-table-img">
                       <img
                         class="product-table__icon"
-                        src="<?= BASE_URL ?>assets/images/products/<?= e($product['product_image']) ?>"
+                        src="<?= e(product_image_url($product['product_image'])) ?>"
                         alt="Watch"
                       />
                       <h2 class="heading-small">

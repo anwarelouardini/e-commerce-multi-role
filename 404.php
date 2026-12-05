@@ -1,10 +1,10 @@
 <?php
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
 require_once __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/security.php';
+
+start_secure_session();
+send_security_headers();
 
 http_response_code(404);
 ?>

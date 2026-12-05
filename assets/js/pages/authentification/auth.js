@@ -144,8 +144,8 @@ if (signupBtn && signupForm) {
     if (!password) {
       showError("passwordError", "Mot de passe requis.");
       valid = false;
-    } else if (password.length < 6) {
-      showError("passwordError", "Minimum 6 caractères.");
+    } else if (password.length < 8) {
+      showError("passwordError", "Minimum 8 caractères.");
       valid = false;
     }
     if (role === "2" && !storeName) {

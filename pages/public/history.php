@@ -1,72 +1,95 @@
 <?php
-session_start();
-require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/../../includes/functions.php';
-require_once __DIR__ . '/../../includes/db.php'; // $pdo (PDO)
 
-// Protection : l'utilisateur doit être connecté
-if (!isset($_SESSION['user_id'])) {
-    header('Location: ' . BASE_URL . 'pages/authentification/login.php');
-    exit;
-}
+// Protection : réservé aux clients connectés
+require_role(ROLE_CUSTOMER);
 
-$userId = (int)$_SESSION['user_id'];
+$current_customer_id = current_customer_id($pdo);
 
-// 1. Récupérer id_customer
-$meta_stmt = $pdo->prepare("SELECT cu.id_customer
-              FROM customers cu
-              WHERE cu.id_user = ? LIMIT 1");
-$meta_stmt->execute([$userId]);
-$meta = $meta_stmt->fetch();
-
-$current_customer_id = $meta ? (int)$meta['id_customer'] : 0;
-$orderPlaced = false;
+$orderPlaced = isset($_GET['placed']);
+$orderError  = '';
 
 // 2. Traitement du formulaire de commande (POST depuis shipping.php)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $current_customer_id > 0) {
-    $firstName      = trim($_POST['first_name']      ?? '');
-    $lastName       = trim($_POST['last_name']       ?? '');
-    $address        = trim($_POST['address']         ?? '');
-    $city           = trim($_POST['city']            ?? '');
-    $postalCode     = trim($_POST['postal_code']     ?? '');
-    $deliveryMethod = trim($_POST['delivery_method'] ?? '');
+    verify_csrf();
 
-    // Les items viennent du POST (hidden input injecté par shipping.js)
-    $cartJson = $_POST['cart_items'] ?? '[]';
-    $cartItems = json_decode($cartJson, true) ?: [];
+    $firstName      = trim((string) ($_POST['first_name']      ?? ''));
+    $lastName       = trim((string) ($_POST['last_name']       ?? ''));
+    $address        = trim((string) ($_POST['address']         ?? ''));
+    $city           = trim((string) ($_POST['city']            ?? ''));
+    $postalCode     = trim((string) ($_POST['postal_code']     ?? ''));
+    $deliveryMethod = (string) ($_POST['delivery_method'] ?? '');
 
-    if (!empty($cartItems)) {
+    // Le panier vient du navigateur (localStorage) : on n'en garde que des paires
+    // (id produit, quantité) validées. Prix, stock et existence sont vérifiés en base.
+    $cartItems = json_decode((string) ($_POST['cart_items'] ?? '[]'), true);
+    $quantities = [];
+    if (is_array($cartItems)) {
+        foreach ($cartItems as $item) {
+            $pid = filter_var($item['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $qty = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100]]);
+            if ($pid && $qty) {
+                $quantities[$pid] = min(100, ($quantities[$pid] ?? 0) + $qty);
+            }
+        }
+    }
+
+    if ($firstName === '' || $lastName === '' || $address === '' || $city === '' || $postalCode === '') {
+        $orderError = 'Please fill in all shipping fields.';
+    } elseif (mb_strlen($firstName) > 50 || mb_strlen($lastName) > 50 || mb_strlen($address) > 255
+           || mb_strlen($city) > 100 || mb_strlen($postalCode) > 20) {
+        $orderError = 'One of the shipping fields is too long.';
+    } elseif (!in_array($deliveryMethod, ['Express Courier', 'Standard Editorial'], true)) {
+        $orderError = 'Please choose a valid delivery method.';
+    } elseif (empty($quantities) || count($quantities) > 50) {
+        $orderError = 'Your cart is empty or invalid.';
+    } else {
         try {
             $pdo->beginTransaction();
 
-            // Insérer la commande
+            // Verrouille les lignes produits pour que deux commandes simultanées ne vendent pas le même stock
+            $placeholders = implode(',', array_fill(0, count($quantities), '?'));
+            $stmt = $pdo->prepare("SELECT id_product, quantity_product FROM products
+                                   WHERE id_product IN ($placeholders) FOR UPDATE");
+            $stmt->execute(array_keys($quantities));
+            $stock = array_column($stmt->fetchAll(), 'quantity_product', 'id_product');
+
+            foreach ($quantities as $pid => $qty) {
+                if (!isset($stock[$pid])) {
+                    throw new RuntimeException('A product in your cart no longer exists.');
+                }
+                if ((int) $stock[$pid] < $qty) {
+                    throw new RuntimeException('Not enough stock for one of the products in your cart.');
+                }
+            }
+
             $pdo->prepare("INSERT INTO orders
                               (id_customer, first_name, last_name, address, city,
                                postal_code, delivery_method, order_status, date_order)
                             VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', NOW())")
                 ->execute([$current_customer_id, $firstName, $lastName,
                            $address, $city, $postalCode, $deliveryMethod]);
+            $new_order_id = (int) $pdo->lastInsertId();
 
-            $new_order_id = (int)$pdo->lastInsertId();
-
-            // Insérer les items depuis le panier localStorage
-            $item_stmt = $pdo->prepare(
-                "INSERT INTO orders_items (id_order, id_product, quantity_order_items)
-                 VALUES (?, ?, ?)"
-            );
-            foreach ($cartItems as $item) {
-                $item_stmt->execute([
-                    $new_order_id,
-                    (int)$item['id'],
-                    (int)$item['quantity']
-                ]);
+            $item_stmt  = $pdo->prepare("INSERT INTO orders_items (id_order, id_product, quantity_order_items) VALUES (?, ?, ?)");
+            $stock_stmt = $pdo->prepare("UPDATE products SET quantity_product = quantity_product - ? WHERE id_product = ?");
+            foreach ($quantities as $pid => $qty) {
+                $item_stmt->execute([$new_order_id, $pid, $qty]);
+                $stock_stmt->execute([$qty, $pid]);
             }
 
             $pdo->commit();
-            $orderPlaced = true;
 
+            // Post/Redirect/Get : un rafraîchissement de la page ne recrée pas la commande
+            redirect('pages/public/history.php?placed=1');
+
+        } catch (RuntimeException $e) {
+            $pdo->rollBack();
+            $orderError = $e->getMessage();
         } catch (PDOException $e) {
             $pdo->rollBack();
+            error_log($e->getMessage());
+            $orderError = 'We could not place your order. Please try again.';
         }
     }
 }
@@ -117,6 +140,16 @@ require_once __DIR__ . '/../../includes/header.php';
     <h1 class="heading-primary">Order History</h1>
     <p class="sub-heading">View and manage your previous collections.</p>
   </header>
+
+  <?php if ($orderError): ?>
+    <div class="details-box" style="color: #c62828; margin-bottom: 20px;">
+      <?= e($orderError) ?> <a href="<?= BASE_URL ?>pages/public/cart.php">Back to cart</a>
+    </div>
+  <?php elseif ($orderPlaced): ?>
+    <div class="details-box" style="color: #2e7d32; margin-bottom: 20px;">
+      Thank you! Your order has been placed.
+    </div>
+  <?php endif; ?>
 
   <section class="orders-list">
 

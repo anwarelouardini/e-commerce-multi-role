@@ -18,7 +18,10 @@ approveBtns.forEach((btn) => {
 
     fetch(`${BASE_URL}pages/admin/update-seller-status.php`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": CSRF_TOKEN,
+      },
       body: JSON.stringify({ id: id, status: "active" }),
     }).then(() => {
       card.remove();

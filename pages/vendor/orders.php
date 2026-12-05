@@ -1,10 +1,8 @@
 <?php 
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
-session_start();
-$sellerId = (int)$_SESSION['id_seller'];
+require_role(ROLE_SELLER);
+$sellerId = current_seller_id($pdo);
 
 $ordersBySellers = getOrdersBySeller($pdo, $sellerId);
 
@@ -24,8 +22,8 @@ require_once __DIR__ . '/../../includes/header.php';
 ?>
 
   <script>
-    const chartLabels = <?= json_encode($day) ?>;
-    const chartData = <?= json_encode($data) ?>;
+    const chartLabels = <?= json_encode($day, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    const chartData = <?= json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
   </script>
 
     <main>

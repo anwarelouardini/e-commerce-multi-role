@@ -6,7 +6,10 @@ btnClose.forEach((btn) => {
     const id = card.dataset.id;
     fetch(BASE_URL + "pages/admin/update-seller-status.php", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": CSRF_TOKEN,
+      },
       body: JSON.stringify({ id: id, status: "inactive" }),
     })
       .then((response) => response.json())

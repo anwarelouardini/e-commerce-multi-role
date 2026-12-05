@@ -1,9 +1,9 @@
 <?php
 // ============================================================
-//  logout.php — Destruction de la session
+//  logout.php — Destruction complète de la session
 // ============================================================
-session_start();
-session_unset();
-session_destroy();
-header('Location: login.php');
-exit;
+require_once __DIR__ . '/../../includes/config.php';
+require_once __DIR__ . '/../../includes/security.php';
+
+destroy_session();
+redirect('pages/authentification/login.php');

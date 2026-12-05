@@ -1,42 +1,28 @@
 <?php
-
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/db.php';
+// ============================================================
+//  add-category.php — Créer une catégorie depuis le formulaire produit (vendeur, JSON)
+// ============================================================
 require_once __DIR__ . '/../../includes/functions.php';
 
-header('Content-Type: application/json');
+require_post();
+require_role_json(ROLE_SELLER);
+verify_csrf();
 
-if (session_status() === PHP_SESSION_NONE) session_start();
+$body = json_decode(file_get_contents('php://input'), true) ?: [];
+$name = ucfirst(mb_strtolower(trim((string) ($body['name'] ?? ''))));
 
-if (!isset($_SESSION['id_seller'])) {
-    http_response_code(401);
-    echo json_encode(['error' => 'Unauthorized']);
-    exit;
+if ($name === '' || mb_strlen($name) > 50 || !preg_match('/^[\p{L}\p{N} &\'-]+$/u', $name)) {
+    json_response(['error' => 'Category name must be 1-50 letters, numbers or spaces'], 422);
 }
 
-// Récupérer le nom depuis le corps JSON
-$body = json_decode(file_get_contents('php://input'), true);
-$name = trim($body['name'] ?? '');
-
-if (empty($name)) {
-    http_response_code(400);
-    echo json_encode(['error' => 'Category name is required']);
-    exit;
-}
-
-// Vérifier si elle existe déjà (éviter les doublons)
+// Éviter les doublons
 $check = $pdo->prepare('SELECT id_categorie, name_categorie FROM categories WHERE name_categorie = ? LIMIT 1');
 $check->execute([$name]);
-$existing = $check->fetch(PDO::FETCH_ASSOC);
-
-if ($existing) {
-    echo json_encode(['id' => $existing['id_categorie'], 'name' => $existing['name_categorie']]);
-    exit;
+if ($existing = $check->fetch(PDO::FETCH_ASSOC)) {
+    json_response(['id' => (int) $existing['id_categorie'], 'name' => $existing['name_categorie']]);
 }
 
-// Insérer la nouvelle catégorie
 $stmt = $pdo->prepare('INSERT INTO categories (name_categorie) VALUES (?)');
 $stmt->execute([$name]);
-$newId = (int) $pdo->lastInsertId();
 
-echo json_encode(['id' => $newId, 'name' => $name]);
+json_response(['id' => (int) $pdo->lastInsertId(), 'name' => $name]);

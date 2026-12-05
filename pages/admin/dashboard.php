@@ -1,6 +1,7 @@
 <?php
-require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/functions.php';
+
+require_role(ROLE_ADMIN);
 
 $stats = getDashboardStats($pdo);
 
@@ -23,8 +24,8 @@ require_once __DIR__ . '/../../includes/header.php';
 ?>
 
 <script>
-  const chartLabels = <?= json_encode($labels) ?>;
-  const chartData = <?= json_encode($data) ?>;
+  const chartLabels = <?= json_encode($labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+  const chartData = <?= json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
 
   <main>
@@ -178,7 +179,7 @@ require_once __DIR__ . '/../../includes/header.php';
                   />
                 </div>
                 <div class="user-profile-content">
-                  <h6 class="heading-small"><?= strtoupper($pendingSeller['lastname']) . ' ' . ucfirst($pendingSeller['username']) ?></h6>
+                  <h6 class="heading-small"><?= e(strtoupper($pendingSeller['lastname']) . ' ' . ucfirst($pendingSeller['username'])) ?></h6>
                   <p class="paragraph">Applied: <?= date('d/m/Y', strtotime($pendingSeller['created_at'])) ?></p>
                 </div>
 

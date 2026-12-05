@@ -1,35 +1,22 @@
 <?php
-
-require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/../../includes/functions.php';
-require_once __DIR__ . '/../../includes/db.php';
 
-
-session_start();
-
-define('ROLE_ADMIN',    1);
-define('ROLE_SELLER',   2);
-define('ROLE_CUSTOMER', 3);
-
-// Si déjà connecté, rediriger
-if (isset($_SESSION['user_id'])) {
-    if ((int)$_SESSION['role'] === ROLE_SELLER) {
-        header('Location: ' . BASE_URL . 'pages/vendor/seller-profile.php');
-    } elseif ((int)$_SESSION['role'] === ROLE_ADMIN) {
-        header('Location: ' . BASE_URL . 'pages/vendor/seller-profile.php');
-    } else {
-        header('Location: ' . BASE_URL . 'pages/customer/user-profil.php');
-    }
-    exit;
+// Si déjà connecté, rediriger vers l'espace correspondant au rôle
+if (is_logged_in()) {
+    redirect(home_for_role(current_role()));
 }
 
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email    = trim($_POST['email']    ?? '');
-    $password = $_POST['password']       ?? '';
+    verify_csrf();
 
-    if (empty($email) || empty($password)) {
+    $email    = trim((string) ($_POST['email'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
+
+    if (($wait = login_lockout_remaining()) > 0) {
+        $error = 'Trop de tentatives. Réessayez dans ' . ceil($wait / 60) . ' minute(s).';
+    } elseif ($email === '' || $password === '') {
         $error = 'Email et mot de passe requis.';
     } else {
         $stmt = $pdo->prepare("
@@ -42,49 +29,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
-        if (!$user) {
+        // Uniquement password_verify : un mot de passe n'est jamais comparé en clair
+        if (!$user || !password_verify($password, $user['password'])) {
+            login_record_failure();
             $error = 'Email ou mot de passe incorrect.';
+        } elseif ($user['status'] === 'pending') {
+            $error = 'Votre compte est en attente d\'approbation par l\'administrateur.';
+        } elseif ($user['status'] !== 'active') {
+            $error = 'Compte inactif. Contactez l\'administrateur.';
         } else {
-            $valid = password_verify($password, $user['password'])
-                  || $password === $user['password'];
+            login_clear_failures();
 
-            if (!$valid) {
-                $error = 'Email ou mot de passe incorrect.';
-            } elseif ($user['status'] !== 'active') {
-                $error = 'Compte inactif. Contactez l\'administrateur.';
-            } else {
-                $_SESSION['user_id']       = $user['id_user'];
-                $_SESSION['username']      = $user['username'];
-                $_SESSION['lastname']      = $user['lastname'];
-                $_SESSION['email']         = $user['email'];
-                $_SESSION['role']          = $user['id_role'];
-                $_SESSION['role_name']     = $user['role_name'];
-                $_SESSION['profile_image'] = $user['profile_image'];
-
-                if ((int)$user['id_role'] === ROLE_SELLER) {
-                    $stmt2 = $pdo->prepare("SELECT id_seller, store_name FROM sellers WHERE id_user = ?");
-                    $stmt2->execute([$user['id_user']]);
-                    $seller = $stmt2->fetch();
-                    if ($seller) {
-                        $_SESSION['id_seller']  = $seller['id_seller'];
-                        $_SESSION['store_name'] = $seller['store_name'];
-                    }
-                    header('Location: ../vendor/seller-profile.php');
-                } elseif ((int)$user['id_role'] === ROLE_ADMIN) {
-                    header('Location: ../admin/dashboard.php');
-                } else {
-                    if ((int)$user['id_role'] === ROLE_CUSTOMER) {
-                        $stmt3 = $pdo->prepare("SELECT id_customer FROM customers WHERE id_user = ?");
-                        $stmt3->execute([$user['id_user']]);
-                        $customer = $stmt3->fetch();
-                        if ($customer) {
-                            $_SESSION['id_customer'] = $customer['id_customer'];
-                        }
-                    }
-                    header('Location: ' . BASE_URL . 'pages/customer/user-profil.php');
-                }
-                exit;
+            // Mettre à jour le hash si l'algorithme par défaut de PHP a évolué
+            if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
+                $pdo->prepare('UPDATE users SET password = ? WHERE id_user = ?')
+                    ->execute([password_hash($password, PASSWORD_DEFAULT), $user['id_user']]);
             }
+
+            // Nouvel identifiant de session après connexion (anti fixation de session)
+            regenerate_session();
+
+            $_SESSION['user_id']       = (int) $user['id_user'];
+            $_SESSION['username']      = $user['username'];
+            $_SESSION['lastname']      = $user['lastname'];
+            $_SESSION['email']         = $user['email'];
+            $_SESSION['role']          = (int) $user['id_role'];
+            $_SESSION['role_name']     = $user['role_name'];
+            $_SESSION['profile_image'] = $user['profile_image'];
+
+            if ((int) $user['id_role'] === ROLE_SELLER) {
+                $stmt2 = $pdo->prepare("SELECT id_seller, store_name FROM sellers WHERE id_user = ?");
+                $stmt2->execute([$user['id_user']]);
+                if ($seller = $stmt2->fetch()) {
+                    $_SESSION['id_seller']  = (int) $seller['id_seller'];
+                    $_SESSION['store_name'] = $seller['store_name'];
+                }
+            } elseif ((int) $user['id_role'] === ROLE_CUSTOMER) {
+                $stmt3 = $pdo->prepare("SELECT id_customer FROM customers WHERE id_user = ?");
+                $stmt3->execute([$user['id_user']]);
+                if ($customer = $stmt3->fetch()) {
+                    $_SESSION['id_customer'] = (int) $customer['id_customer'];
+                }
+            }
+
+            redirect(home_for_role((int) $user['id_role']));
         }
     }
 }
@@ -120,14 +108,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <?php if ($error): ?>
-                <div class="msg msg--error"><?= htmlspecialchars($error) ?></div>
+                <div class="msg msg--error"><?= e($error) ?></div>
             <?php endif; ?>
 
             <form action="login.php" method="POST" class="formel" id="loginForm" novalidate>
+                <?= csrf_field() ?>
                 <label class="labela" for="email">EMAIL ADDRESS</label>
                 <input class="entrer" type="email" name="email" id="email"
                        placeholder="name@company.com" required
-                       value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
+                       value="<?= e($_POST['email'] ?? '') ?>">
                 <span class="field-error" id="emailError"></span>
 
                 <div class="password">

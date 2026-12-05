@@ -1,10 +1,8 @@
 <?php 
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
-session_start();
-$sellerId = (int)$_SESSION['id_seller'];
+require_role(ROLE_SELLER);
+$sellerId = current_seller_id($pdo);
 
 $productsBySeller = getProductBySeller($pdo, $sellerId);
 $ordersBySeller = getOrdersBySeller($pdo, $sellerId);
@@ -73,7 +71,7 @@ require_once __DIR__ . '/../../includes/header.php';
                   />
                 </svg>
               </div>
-              <div class="status-indicator status-indicator--<?= $revenueTrend['class'] ?>"><?= e($revenueTrend['label']) ?></div>
+              <div class="status-indicator status-indicator--<?= e($revenueTrend['class']) ?>"><?= e($revenueTrend['label']) ?></div>
             </div>
             <h2 class="heading-secondary">Total Revenue</h2>
             <p class="heading-primary">$<?php echo !empty($sellerStats['total_revenue']) ? e($sellerStats['total_revenue']) : '0' ?></p>
@@ -98,7 +96,7 @@ require_once __DIR__ . '/../../includes/header.php';
                   />
                 </svg>
               </div>
-              <div class="status-indicator status-indicator--<?= $ordersTrend['class'] ?>"><?= $ordersTrend['label'] ?></div>
+              <div class="status-indicator status-indicator--<?= e($ordersTrend['class']) ?>"><?= e($ordersTrend['label']) ?></div>
             </div>
             <h2 class="heading-secondary">Total orders</h2>
             <p class="heading-primary"><?= e($sellerStats['total_order']) ?></p>
@@ -126,8 +124,8 @@ require_once __DIR__ . '/../../includes/header.php';
                   />
                 </svg>
               </div>
-              <div class="status-indicator status-indicator--<?= $avgTrend['class'] ?>">
-                <?= $avgTrend['label'] ?>
+              <div class="status-indicator status-indicator--<?= e($avgTrend['class']) ?>">
+                <?= e($avgTrend['label']) ?>
               </div>
             </div>
             <h2 class="heading-secondary">Average order value</h2>
@@ -259,7 +257,7 @@ require_once __DIR__ . '/../../includes/header.php';
                       <div class="product-table-img">
                         <img
                           class="product-table__icon"
-                          src="<?= BASE_URL ?>assets/images/products/<?= $product['product_image'] ?>"
+                          src="<?= e(product_image_url($product['product_image'])) ?>"
                           alt="Watch"
                         />
                         <h2 class="heading-small">
@@ -295,8 +293,8 @@ require_once __DIR__ . '/../../includes/header.php';
   </body>
 </html>
 <script>
-  const volumeLabels = <?= json_encode($volumeLabel) ?>;
-  const volumeData = <?= json_encode($volumeData) ?>;
-  const revenueLabels = <?= json_encode($revenueLabels) ?>;
-  const revenueData = <?= json_encode($revenueData) ?>;
+  const volumeLabels = <?= json_encode($volumeLabel, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+  const volumeData = <?= json_encode($volumeData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+  const revenueLabels = <?= json_encode($revenueLabels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+  const revenueData = <?= json_encode($revenueData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>

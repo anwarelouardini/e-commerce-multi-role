@@ -1,3 +1,14 @@
+// Échappe le texte avant de l'insérer dans du HTML (anti-XSS : un nom de produit
+// contenant "<script>" ou "<img onerror=...>" est affiché comme du texte).
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const STORAGE_KEY = "gaamCart";
   const TAX_RATE = 0.08;
@@ -56,23 +67,23 @@ document.addEventListener("DOMContentLoaded", () => {
     div.dataset.productId = item.id;
     div.innerHTML = `
       <div class="img-design">
-        <img src="${item.image}" alt="${item.title}"
+        <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}"
              onerror="if(!this.dataset.e){this.dataset.e=1;this.style.opacity='0.3';}">
       </div>
       <div class="contenu-card">
         <div class="top-content">
           <div class="text-content">
-            <h2>${item.title}</h2>
-            <span class="sub-heading">${item.subtitle}</span>
+            <h2>${escapeHtml(item.title)}</h2>
+            <span class="sub-heading">${escapeHtml(item.subtitle)}</span>
           </div>
-          <div class="price" data-price="${item.price}">
+          <div class="price" data-price="${Number(item.price) || 0}">
             ${fmt(item.price)}
           </div>
         </div>
         <div class="bottom-content">
           <div class="quantity">
             <button class="btn-minus">-</button>
-            <span class="qty-display">${item.quantity}</span>
+            <span class="qty-display">${Number(item.quantity) || 0}</span>
             <button class="btn-plus">+</button>
           </div>
           <button class="btn-remove">

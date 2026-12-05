@@ -1,51 +1,57 @@
 <?php 
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
-session_start();
 
-if (!isset($_SESSION['user_id'])) {
-    header('Location: ' . BASE_URL . 'pages/authentification/login.php');
-    exit;
-}
-
-if ((int)$_SESSION['role'] !== 1) {
-    header('Location: ' . BASE_URL . 'pages/authentification/login.php');
-    exit;
-}
+require_role(ROLE_ADMIN);
 
 $adminId = (int)$_SESSION['user_id'];
 
 $admin = getUserById($pdo, $adminId);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username']);
-    $lastname = trim($_POST['lastname']);
-    $email = trim($_POST['email']);
-    $bio = trim($_POST['bio']);
-    $password = $_POST['password'];
+    verify_csrf();
 
-    // 1. gérer l'image d'abord
-    if($_FILES['adminImg']['error'] === 0 && $_FILES['adminImg']['size'] !== 0) {
-        $extension = pathinfo($_FILES['adminImg']['name'], PATHINFO_EXTENSION);
-        $filename = 'admin_' . $adminId . '.' . $extension;
-        move_uploaded_file($_FILES['adminImg']['tmp_name'], __DIR__ . '/../../assets/images/users/admin/' . $filename);
-    } else {
-        $filename = null;
-    }
+    $username = trim((string) ($_POST['username'] ?? ''));
+    $lastname = trim((string) ($_POST['lastname'] ?? ''));
+    $email    = trim((string) ($_POST['email'] ?? ''));
+    $bio      = trim((string) ($_POST['bio'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
 
-    // 2. vérifier le mot de passe puis update
-    if (verifyAdminPassword($pdo, $adminId, $password)) {
-        updateAdminSettings($pdo, $adminId, $username, $lastname, $email, $bio, $filename);
-        $success = "Settings updated successfully.";
-        $admin = getUserById($pdo, $adminId);
-    } else {
+    // 1. Le mot de passe actuel est obligatoire pour modifier le compte
+    if (!verifyAdminPassword($pdo, $adminId, $password)) {
         $error = "Incorrect password.";
+    } elseif ($username === '' || $lastname === '') {
+        $error = "First name and last name are required.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = "Please enter a valid email address.";
+    } else {
+        // 2. L'email ne doit pas déjà appartenir à un autre compte
+        $check = $pdo->prepare('SELECT 1 FROM users WHERE email = ? AND id_user <> ?');
+        $check->execute([$email, $adminId]);
+
+        if ($check->fetchColumn()) {
+            $error = "This email is already used by another account.";
+        } else {
+            // 3. Image (optionnelle) : type vérifié, nom généré par le serveur
+            $upload = handle_image_upload($_FILES['adminImg'] ?? null, __DIR__ . '/../../assets/images/users/admin', 'admin_' . $adminId);
+
+            if (!$upload['ok']) {
+                $error = $upload['error'];
+            } else {
+                updateAdminSettings($pdo, $adminId, $username, $lastname, $email, $bio, $upload['filename']);
+                if ($upload['filename']) {
+                    delete_uploaded_image($admin['profile_image'] ?? null, __DIR__ . '/../../assets/images/users/admin');
+                    $_SESSION['profile_image'] = $upload['filename'];
+                }
+                $_SESSION['username'] = $username;
+                $_SESSION['lastname'] = $lastname;
+                $_SESSION['email']    = $email;
+                $success = "Settings updated successfully.";
+                $admin = getUserById($pdo, $adminId);
+            }
+        }
     }
 }
-
-
 
 $pathJS = 'assets/js/pages/admin/settings.js';
 $headerTitle = 'Admin Settings';
@@ -59,7 +65,7 @@ require __DIR__ . '/../../includes/header.php';
         <div class="user-profile-img">
           <img
             class="user-profile__icon"
-            src="<?= BASE_URL ?>assets/images/users/admin/<?= e($admin['profile_image']) ?>"
+            src="<?= !empty($admin['profile_image']) ? BASE_URL . 'assets/images/users/admin/' . e(basename($admin['profile_image'])) : BASE_URL . 'assets/images/avatars/emptyUserImg.png' ?>"
             alt="Admin profile"
           />
           <div class="user-profile-edit">
@@ -84,14 +90,15 @@ require __DIR__ . '/../../includes/header.php';
         </div>
 
         <?php if (!empty($success)): ?>
-          <div class="alert alert--success"><?= $success ?></div>
+          <div class="alert alert--success"><?= e($success) ?></div>
         <?php endif; ?>
 
         <?php if (!empty($error)): ?>
-          <div class="alert alert--error"><?= $error ?></div>
+          <div class="alert alert--error"><?= e($error) ?></div>
         <?php endif; ?>
 
         <form class="form form-settings u-margin-top-med" action="settings.php" method="POST" enctype="multipart/form-data">
+          <?= csrf_field() ?>
           <div class="grid-container--2">
             <div class="form-box">
               <label class="heading-secondary" for="username">Username</label>

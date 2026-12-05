@@ -1,6 +1,6 @@
 "use strict";
 
-import { searchInput } from "/e-commerce-multi-role/assets/js/components/search-input.js";
+import { searchInput } from "../../components/search-input.js";
 
 const tRows = document.querySelectorAll(".table-content tr");
 const tableContent = document.querySelector(".table-content");

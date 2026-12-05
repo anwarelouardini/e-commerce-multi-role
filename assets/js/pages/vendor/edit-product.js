@@ -29,18 +29,12 @@ initImageUpload(
   mediaImgContainer,
 );
 
+// Les champs sont pré-remplis côté serveur (PHP) à partir de la base de données.
+// Ici on masque seulement la zone d'upload puisqu'une image existe déjà.
 const updateData = function () {
-  if (!params.get("name")) {
-    window.location.href = "./product-overview.html";
-    return;
+  if (mainImage && mainImage.getAttribute("src")) {
+    uploadPrompt.style.display = "none";
   }
-  uploadPrompt.style.display = "none";
-  productTitle.value = params.get("name");
-  mainImage.src = `${BASE_URL}assets/images/products/${params.get("image")}`;
-  productBasePrice.value = Number(params.get("price"));
-  productStockQty.value = Number(params.get("qty"));
-  const categoryBtn = document.querySelector(".btn-categorization");
-  categoryBtn.classList.add("btn--active");
 };
 
 updateData();

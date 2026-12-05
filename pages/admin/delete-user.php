@@ -1,31 +1,34 @@
-<?php 
-  require_once __DIR__ . '/../../includes/config.php';
-  require_once __DIR__ . '/../../includes/db.php';
-  require_once __DIR__ . '/../../includes/functions.php';
+<?php
+require_once __DIR__ . '/../../includes/functions.php';
 
-  
-  $id = isset($_GET['id']) ? e($_GET['id']) : '';
+require_role(ROLE_ADMIN);
 
-  if(empty($id)) {
-    header("Location: " . BASE_URL . 'pages/admin/users.php');
-    die();
+$id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$user = $id ? getUserById($pdo, $id) : false;
+
+// Utilisateur inexistant, ou administrateur (non supprimable) → retour à la liste
+if (!$user || $user['role_name'] === 'admin') {
+  redirect('pages/admin/users.php');
+}
+
+$timestamp = strtotime($user['created_at']);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  verify_csrf();
+  try {
+    deleteUserById($pdo, $id);
+    redirect('pages/admin/users.php');
+  } catch (PDOException $e) {
+    // Commandes liées à ce compte : la base refuse la suppression (clé étrangère)
+    error_log($e->getMessage());
+    $deleteError = 'This account has orders linked to it and cannot be deleted. Suspend it instead.';
   }
+}
 
-  $user = getUserById($pdo, $_GET['id']);
-  $timestamp = strtotime($user['created_at']);
-
-  if(!empty($_POST)) {
-    $userId = e($_POST['id']);
-    deleteUserById($pdo, $userId);
-
-    header("Location: " . BASE_URL . 'pages/admin/users.php');
-    die();
-  }
-
-  $headerTitle = 'Admin Delete User';
-  $header = 'custom-nav';
-  require_once __DIR__ . '/../../includes/header.php';
-
+$headerTitle = 'Admin Delete User';
+$header = 'custom-nav';
+$backLink = BASE_URL . 'pages/admin/users.php';
+require_once __DIR__ . '/../../includes/header.php';
 ?>
 
   <header class="header container u-margin-top-med">
@@ -95,10 +98,13 @@
         <p class="user-details__content"><?= e(date('d/m/Y', $timestamp)) ?></p>
       </div>
     </div>
+      <?php if (!empty($deleteError)): ?>
+        <p class="paragraph u-margin-top-small" style="color: var(--red, #c62828);"><?= e($deleteError) ?></p>
+      <?php endif; ?>
       <form class="form-btn-box" method="POST">
-        <input type="hidden" name="id" value="<?= $id ?>">
+        <?= csrf_field() ?>
         <button class="btn-secondary btn-secondary--big btn-secondary--red u-margin-top-med" type="submit">Delete Account</button>
-        <button class="btn btn--txt" href="<?= BASE_URL ?>">Cancel and Go Back</button>
+        <a class="btn btn--txt" href="<?= BASE_URL ?>pages/admin/users.php">Cancel and Go Back</a>
       </form>
   </main>
   </body>
