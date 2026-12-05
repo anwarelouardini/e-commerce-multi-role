@@ -1,10 +1,6 @@
 <?php
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 
-require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
 $headerTitle = 'GAAM';
@@ -28,11 +24,12 @@ try {
 
 // Gestion newsletter
 $newsletter_message = '';
+$newsletter_class   = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['newsletter_email'])) {
-    $email = filter_var(trim($_POST['newsletter_email']), FILTER_VALIDATE_EMAIL);
-    $newsletter_message = $email
-        ? '<p class="newsletter__success">Merci pour votre inscription !</p>'
-        : '<p class="newsletter__error">Veuillez saisir un e-mail valide.</p>';
+    verify_csrf();
+    $email = filter_var(trim((string) $_POST['newsletter_email']), FILTER_VALIDATE_EMAIL);
+    $newsletter_class   = $email ? 'newsletter__success' : 'newsletter__error';
+    $newsletter_message = $email ? 'Merci pour votre inscription !' : 'Veuillez saisir un e-mail valide.';
 }
 
 // CSS + JS spécifiques à cette page
@@ -171,9 +168,12 @@ include __DIR__ . '/../../includes/header-public.php';
         <p class="pub-newsletter__desc">
             Sign up for editorial insights, private collections, and the silent evolution of GAAM.
         </p>
-        <?= $newsletter_message ?>
+        <?php if ($newsletter_message): ?>
+            <p class="<?= e($newsletter_class) ?>"><?= e($newsletter_message) ?></p>
+        <?php endif; ?>
         <form method="POST" action="<?= BASE_URL ?>pages/public/home.php#newsletter"
               class="pub-newsletter__form">
+            <?= csrf_field() ?>
             <input type="email"
                    name="newsletter_email"
                    class="pub-newsletter__input"

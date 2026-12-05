@@ -1,50 +1,45 @@
-<?php 
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/db.php';
+<?php
 require_once __DIR__ . '/../../includes/functions.php';
 
-session_start();
-$sellerId = (int)$_SESSION['id_seller'];
+require_role(ROLE_SELLER);
+$sellerId = current_seller_id($pdo);
 
 $categories = getCategories($pdo);
+$errs = [];
 
-if(!empty($_POST)) {
-  $errs = [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  verify_csrf();
 
-  if(empty($_POST['productName'])) $errs[] = 'Product name is required';
-  if(empty($_POST['price'])) $errs[] = 'Price is required';
-  if(empty($_POST['stockQuantity'])) $errs[] = 'Stock quantity is required';
-  if(empty($_POST['category'])) $errs[] = 'Category is required';
-  if(empty($_FILES['mainImage'])) $errs[] = 'Main image is required';
+  $name        = trim((string) ($_POST['productName'] ?? ''));
+  $description = trim((string) ($_POST['productDescription'] ?? ''));
+  $price       = $_POST['price'] ?? '';
+  $quantity    = filter_var($_POST['stockQuantity'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 1000000]]);
+  $categoryId  = (int) ($_POST['category'] ?? 0);
 
-  if(empty($errs)) {
+  if ($name === '' || mb_strlen($name) > 150) $errs[] = 'Product name is required (150 characters max)';
+  if (!is_numeric($price) || (float) $price <= 0 || (float) $price > 1000000) $errs[] = 'Price must be greater than 0';
+  if ($quantity === false) $errs[] = 'Stock quantity must be a whole number (0 or more)';
+  if (!in_array($categoryId, array_map('intval', array_column($categories, 'id_categorie')), true)) $errs[] = 'Category is required';
+  if (($_FILES['mainImage']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) $errs[] = 'Main image is required';
 
-    if($_FILES['mainImage']['error'] === 0 && $_FILES['mainImage']['size'] !== 0) {
+  if (empty($errs)) {
+    $upload = handle_image_upload($_FILES['mainImage'], __DIR__ . '/../../assets/images/products', 'product');
 
-      $nameWithoutExtension = pathinfo($_FILES['mainImage']['name'], PATHINFO_FILENAME);
-      $name = preg_replace('/[^a-zA-Z0-9]/', '', $nameWithoutExtension);
-
-      $extension = pathinfo($_FILES['mainImage']['name'], PATHINFO_EXTENSION);
-      $filename = $name . '-' . time() . '.' . $extension;
-
-      move_uploaded_file($_FILES['mainImage']['tmp_name'], __DIR__ . '/../../assets/images/products/' . $filename);
-    } 
-
-    $data = [
-      'name' => $_POST['productName'],
-      'description' => $_POST['productDescription'],
-      'price' => $_POST['price'],
-      'quantity' => $_POST['stockQuantity'],
-      'id_categorie' => $_POST['category'],
-      'image' => $filename,
-      'seller_id' => $sellerId,
-    ];
-
-    addProduct($pdo, $data);
-    header("Location: " . BASE_URL . 'pages/vendor/product-overview.php');
-    die();
+    if (!$upload['ok']) {
+      $errs[] = $upload['error'];
+    } else {
+      addProduct($pdo, [
+        'name'         => $name,
+        'description'  => $description,
+        'price'        => (float) $price,
+        'quantity'     => $quantity,
+        'id_categorie' => $categoryId,
+        'image'        => $upload['filename'],
+        'seller_id'    => $sellerId,
+      ]);
+      redirect('pages/vendor/product-overview.php');
+    }
   }
-
 }
 
 $header = 'vendor-nav';
@@ -65,6 +60,7 @@ require_once __DIR__ . '/../../includes/header.php';
 
     <main class="container">
       <form method="post" enctype="multipart/form-data" action="add-product.php">
+        <?= csrf_field() ?>
         <div class="grid-container--product">
         <!-- Core information container -->
         <div class="core-information-container u-margin-top-small">

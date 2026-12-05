@@ -43,7 +43,10 @@ orderStatusSelects.forEach((select) => {
 
     fetch(`${BASE_URL}pages/vendor/update-order-status.php`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": CSRF_TOKEN,
+      },
       body: JSON.stringify({ id, status }),
     });
   });

@@ -1,1 +1,26 @@
+# ============================================================
+#  Configuration Apache — sécurité
+# ============================================================
+
+# Page 404 personnalisée (adapter le chemin si BASE_URL change, ex: "/404.php" à la racine)
 ErrorDocument 404 /e-commerce-multi-role/404.php
+
+# Pas de listing des dossiers
+Options -Indexes
+
+# Fichiers sensibles : .env, dump SQL, fichiers cachés, docs, logs
+<FilesMatch "(^\.|\.(env|sql|md|ini|log|sh|lock|bak|dist)$)">
+    Require all denied
+</FilesMatch>
+
+# Dossiers qui ne doivent jamais être servis directement
+RedirectMatch 404 /\.git
+RedirectMatch 404 /database/
+RedirectMatch 404 /includes/
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header unset X-Powered-By
+</IfModule>

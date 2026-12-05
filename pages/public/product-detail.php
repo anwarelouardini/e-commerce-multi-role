@@ -1,10 +1,6 @@
 <?php
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 
-require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
 // Récupérer le produit
@@ -270,10 +266,10 @@ include __DIR__ . '/../../includes/header-public.php';
     function buildItem(qty) {
         return {
             id:       <?= (int)$product['id_product'] ?>,
-            title:    <?= json_encode($product['name_product']) ?>,
-            subtitle: <?= json_encode($product['name_categorie']) ?>,
+            title:    <?= json_encode($product['name_product'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+            subtitle: <?= json_encode($product['name_categorie'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
             price:    <?= (float)$product['price'] ?>,
-            image:    <?= json_encode($imgMain) ?>,
+            image:    <?= json_encode($imgMain, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
             quantity: qty
         };
     }

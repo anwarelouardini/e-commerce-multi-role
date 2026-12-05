@@ -1,67 +1,76 @@
-<?php 
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/db.php';
+<?php
 require_once __DIR__ . '/../../includes/functions.php';
 
+require_role(ROLE_SELLER);
+$sellerId = current_seller_id($pdo);
 
 $categories = getCategories($pdo);
 
-$id = isset($_GET['id']) ? e($_GET['id']) : '';
-$productName = isset($_GET['name']) ? e($_GET['name']) : '';
-$productPrice = isset($_GET['price']) ? e($_GET['price']) : '';
-$productCategory = isset($_GET['category']) ? e($_GET['category']) : '';
-$productImage = isset($_GET['image']) ? e($_GET['image']) : '';
+// Le produit est chargé depuis la base, uniquement s'il appartient au vendeur connecté
+$id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$product = $id ? getProductForSeller($pdo, $id, $sellerId) : false;
 
-if(empty($id)) {
-  header('Location: ' . BASE_URL . 'pages/vendor/product-overview.php');
-  die();
+if (!$product) {
+  redirect('pages/vendor/product-overview.php');
 }
 
 $errs = [
   'productName' => '',
   'price' => '',
-  'stockQuantity' => ''
+  'stockQuantity' => '',
+  'category' => '',
+  'image' => '',
 ];
 
+// Valeurs affichées dans le formulaire (celles envoyées si le formulaire a des erreurs)
+$form = [
+  'name'        => $product['name_product'],
+  'description' => $product['description_product'],
+  'price'       => $product['price'],
+  'quantity'    => $product['quantity_product'],
+  'id_categorie'=> (int) $product['id_categorie'],
+];
+$productImage = $product['product_image'];
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  verify_csrf();
 
-if(!empty($_POST)) {
+  $form['name']         = trim((string) ($_POST['productName'] ?? ''));
+  $form['description']  = trim((string) ($_POST['productDescription'] ?? ''));
+  $form['price']        = $_POST['price'] ?? '';
+  $form['quantity']     = $_POST['stockQuantity'] ?? '';
+  $form['id_categorie'] = (int) ($_POST['category'] ?? 0);
 
-  if(isset($_POST['price']) || $_POST['price'] <= 0)
+  if ($form['name'] === '' || mb_strlen($form['name']) > 150)
+      $errs['productName'] = 'Product name is required (150 characters max)';
 
-  if(!isset($_POST['price']) || $_POST['price'] === '' || (float)$_POST['price'] <= 0)
+  if (!is_numeric($form['price']) || (float) $form['price'] <= 0 || (float) $form['price'] > 1000000)
       $errs['price'] = 'Price must be greater than 0';
 
-  if(!isset($_POST['stockQuantity']) || $_POST['stockQuantity'] === '' || (int)$_POST['stockQuantity'] < 0)
-      $errs['stockQuantity'] = 'Stock quantity is required';
+  if (filter_var($form['quantity'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 1000000]]) === false)
+      $errs['stockQuantity'] = 'Stock quantity must be a whole number (0 or more)';
 
-  if(empty(array_filter($errs))) {
-    if($_FILES['mainImage']['error'] === 0 && $_FILES['mainImage']['size'] !== 0) {
-        $nameWithoutExtension = pathinfo($_FILES['mainImage']['name'], PATHINFO_FILENAME);
-        $name = preg_replace('/[^a-zA-Z0-9]/', '', $nameWithoutExtension);
-  
-        $extension = pathinfo($_FILES['mainImage']['name'], PATHINFO_EXTENSION);
-        $filename = $name . '-' . time() . '.' . $extension;
-  
-        move_uploaded_file($_FILES['mainImage']['tmp_name'], __DIR__ . '/../../assets/images/products/' . $filename);
+  if (!in_array($form['id_categorie'], array_map('intval', array_column($categories, 'id_categorie')), true))
+      $errs['category'] = 'Please choose a valid category';
+
+  if (empty(array_filter($errs))) {
+    $upload = handle_image_upload($_FILES['mainImage'] ?? null, __DIR__ . '/../../assets/images/products', 'product');
+
+    if (!$upload['ok']) {
+      $errs['image'] = $upload['error'];
     } else {
-      $filename = $_POST['currentImage'];
+      updateProduct($pdo, $id, $sellerId, [
+        'name'         => $form['name'],
+        'description'  => $form['description'],
+        'price'        => (float) $form['price'],
+        'quantity'     => (int) $form['quantity'],
+        'id_categorie' => $form['id_categorie'],
+        // Nouvelle image si envoyée, sinon on garde celle en base (jamais une valeur venant du formulaire)
+        'image'        => $upload['filename'] ?? $productImage,
+      ]);
+      redirect('pages/vendor/product-overview.php');
     }
-  
-    $data = [
-      'name' => $_POST['productName'],
-      'description' => $_POST['productDescription'] ?? '',
-      'price' => $_POST['price'],
-      'quantity' => $_POST['stockQuantity'],
-      'id_categorie' => $_POST['category'],
-      'image' => $filename,
-    ];
-  
-    updateProduct($pdo, $id, $data);
-    header('Location: ' . BASE_URL . 'pages/vendor/product-overview.php');
-    die();
   }
-
 }
 
 $header = 'custom-nav';
@@ -78,6 +87,7 @@ require_once __DIR__ . '/../../includes/header.php';
 
     <main class="container">
       <form class="form u-margin-top-med" method="post" enctype="multipart/form-data">
+        <?= csrf_field() ?>
       <div class="grid-container--product">
         <!-- Core information container -->
         <div class="core-information-container u-margin-top-small">
@@ -119,6 +129,9 @@ require_once __DIR__ . '/../../includes/header.php';
                 name="productName"
                 class="form-input"
                 type="text"
+                maxlength="150"
+                required
+                value="<?= e($form['name']) ?>"
                 placeholder="e.g Silk Meridian Evening Gown"
               />
 
@@ -134,7 +147,7 @@ require_once __DIR__ . '/../../includes/header.php';
                 name="productDescription"
                 id="productDescription"
                 placeholder="Describe the craftsmanship materials and fit..."
-              ></textarea>
+              ><?= e($form['description']) ?></textarea>
 
           </div>
         </div>
@@ -182,7 +195,10 @@ require_once __DIR__ . '/../../includes/header.php';
                 name="price"
                 class="form-input--2 form-input--logo"
                 type="number"
-                id="price"
+                step="0.01"
+                min="0.01"
+                required
+                value="<?= e($form['price']) ?>"
                 placeholder="0.00"
               />
               
@@ -202,7 +218,9 @@ require_once __DIR__ . '/../../includes/header.php';
               name="stockQuantity"
               class="form-input--2"
               type="number"
-              id="stockQuantity"
+              min="0"
+              required
+              value="<?= e($form['quantity']) ?>"
               placeholder="0"
             />
             <?php if(!empty($errs['stockQuantity'])): ?>
@@ -237,7 +255,7 @@ require_once __DIR__ . '/../../includes/header.php';
               <!-- State 1: Image exists -->
               <img
                 class="main-product-img"
-                src="<?= BASE_URL ?>assets/images/products/<?= $productImage ?>"
+                src="<?= e(product_image_url($productImage)) ?>"
                 alt=""
               />
               <a class="" href="#"></a>
@@ -259,7 +277,9 @@ require_once __DIR__ . '/../../includes/header.php';
               <!-- State 2: No imtage exists -->
               <div class="upload-prompt">
                 <!-- input field -->
-                 <input type="hidden" name="currentImage" value="<?= $productImage ?>">
+                 <?php if(!empty($errs['image'])): ?>
+                   <p class="error"><?= e($errs['image']) ?></p>
+                 <?php endif; ?>
                 <input
                   type="file"
                   id="mainImage"
@@ -404,11 +424,14 @@ require_once __DIR__ . '/../../includes/header.php';
               </h2>
             </div>
             <div class="btn-container btn-container--2 u-margin-top-small">
+              <?php if(!empty($errs['category'])): ?>
+                <p class="error"><?= e($errs['category']) ?></p>
+              <?php endif; ?>
               <select name="category" class="btn btn-secondary btn-categorization btn--active">
                 <?php foreach($categories as $category): ?>
                 <option 
                     value="<?= e($category['id_categorie']) ?>"
-                    <?= strtolower($category['name_categorie']) === strtolower($productCategory) ? 'selected' : '' ?>
+                    <?= (int) $category['id_categorie'] === $form['id_categorie'] ? 'selected' : '' ?>
                 >
                     <?= e($category['name_categorie']) ?>
                 </option>

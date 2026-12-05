@@ -1,3 +1,14 @@
+// Échappe le texte avant de l'insérer dans du HTML (anti-XSS : un nom de produit
+// contenant "<script>" ou "<img onerror=...>" est affiché comme du texte).
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   // --- 1. LOAD DATA FROM LOCALSTORAGE ---
   // We grab the string from memory, and JSON.parse turns it back into a JavaScript array
@@ -31,13 +42,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const itemHTML = `
       <div class="item-mini">
         <div class="item-mini__img">
-          <img src="${item.image}" alt="${item.title}">
+          <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}">
         </div>
         <div class="item-mini__content">
-          <h4>${item.title}</h4>
-          <p class="sub-heading">${item.subtitle}</p>
+          <h4>${escapeHtml(item.title)}</h4>
+          <p class="sub-heading">${escapeHtml(item.subtitle)}</p>
           <div class="item-mini__footer">
-            <span>Qty: ${item.quantity}</span>
+            <span>Qty: ${Number(item.quantity) || 0}</span>
             <span class="price-small">${formatMoney(item.price)}</span>
           </div>
         </div>

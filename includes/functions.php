@@ -1,16 +1,32 @@
 <?php
 
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/db.php';
 
-function e($value) {
-    return htmlspecialchars($value, ENT_SUBSTITUTE, 'UTF-8');
+// Chaque page inclut ce fichier : on y démarre la session sécurisée et on envoie les en-têtes de sécurité.
+start_secure_session();
+send_security_headers();
+
+/** URL d'une image produit : soit une URL complète (données de démo), soit un fichier uploadé. */
+function product_image_url(?string $image): string {
+    $image = (string) $image;
+    if (preg_match('#^https?://#i', $image)) {
+        return $image;
+    }
+    return BASE_URL . 'assets/images/products/' . rawurlencode(basename($image));
+}
+
+/** Échappe une valeur pour l'afficher dans du HTML (texte ou attribut). */
+function e($value): string {
+    return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 function getUsers($pdo): ?array {
-    $statement = $pdo->prepare('SELECT Users.id_user, Users.username, Users.lastname, Users.email, Users.phone_number, Users.status, Users.profile_image, Roles.role_name FROM Users JOIN Roles ON `Users`.`id_role` = `Roles`.`id_role`');
+    $statement = $pdo->prepare('SELECT users.id_user, users.username, users.lastname, users.email, users.phone_number, users.status, users.profile_image, roles.role_name FROM users JOIN roles ON `users`.`id_role` = `roles`.`id_role`');
     $statement->execute();
 
-    $results = $statement->fetchALL(PDO::FETCH_ASSOC);
+    $results = $statement->fetchAll(PDO::FETCH_ASSOC);
     return $results;
 }
 
@@ -44,12 +60,13 @@ function getOrdersStatusClass(string $status): string {
         'shipped' => 'blue',
         'processing' => 'brown',
         'delivered' => 'green',
-        'cancelled' => 'red'
+        'cancelled' => 'red',
+        default => 'grey'
     };
 }
 
 function getUserById($pdo, $id) {
-    $statement = $pdo->prepare('SELECT Users.username, Users.lastname, Users.email, Users.password, Users.profile_image, Users.created_at, Users.bio, Roles.role_name FROM users JOIN Roles ON Users.id_role = Roles.id_role WHERE Users.id_user=:id');
+    $statement = $pdo->prepare('SELECT users.username, users.lastname, users.email, users.password, users.profile_image, users.created_at, users.bio, roles.role_name FROM users JOIN roles ON users.id_role = roles.id_role WHERE users.id_user=:id');
     $statement->bindValue(':id', $id);
     
     $statement->execute();
@@ -58,26 +75,31 @@ function getUserById($pdo, $id) {
     return $result;
 }
 
-function deleteUserById($pdo, $id) {
-    $statement = $pdo->prepare('DELETE FROM Users WHERE id_user = :id');
-    $statement->bindValue(':id', $id);
+/** Supprime un utilisateur (jamais un administrateur). Retourne true si une ligne a été supprimée. */
+function deleteUserById($pdo, $id): bool {
+    $statement = $pdo->prepare('DELETE FROM users WHERE id_user = :id AND id_role <> :admin');
+    $statement->bindValue(':id', (int) $id, PDO::PARAM_INT);
+    $statement->bindValue(':admin', ROLE_ADMIN, PDO::PARAM_INT);
     $statement->execute();
+    return $statement->rowCount() > 0;
 }
 
 function getSellers($pdo) {
-    $statement = $pdo->prepare('SELECT Users.id_user, Users.username, Users.lastname, Users.status, Users.created_at, Sellers.store_name, Sellers.seller_rating, Roles.role_name FROM Users JOIN Sellers ON Users.id_user = Sellers.id_user JOIN Roles ON Roles.id_role = Users.id_role');
+    $statement = $pdo->prepare('SELECT users.id_user, users.username, users.lastname, users.status, users.created_at, sellers.store_name, sellers.seller_rating, roles.role_name FROM users JOIN sellers ON users.id_user = sellers.id_user JOIN roles ON roles.id_role = users.id_role');
     $statement->execute();
     $result = $statement->fetchAll(PDO::FETCH_ASSOC);
     
     return $result;
 }
 
-function updateSellerStatus($pdo, $id, $status) {
-    $statement = $pdo->prepare('UPDATE Users SET status = :status WHERE id_user = :id');
+/** Change le statut d'un compte vendeur uniquement (pas d'un admin ni d'un client). */
+function updateSellerStatus($pdo, $id, $status): bool {
+    $statement = $pdo->prepare('UPDATE users SET status = :status WHERE id_user = :id AND id_role = :seller');
     $statement->bindValue(':status', $status);
-    $statement->bindValue(':id', $id);
-
+    $statement->bindValue(':id', (int) $id, PDO::PARAM_INT);
+    $statement->bindValue(':seller', ROLE_SELLER, PDO::PARAM_INT);
     $statement->execute();
+    return $statement->rowCount() > 0;
 }
 
 function getDashboardStats($pdo) {
@@ -88,13 +110,13 @@ function getDashboardStats($pdo) {
             SUM(CASE WHEN MONTH(created_at) = MONTH(NOW()) 
                 AND YEAR(created_at) = YEAR(NOW()) THEN 1 ELSE 0 END) AS new_users,
             (SELECT COUNT(*) 
-            FROM Sellers 
-            JOIN Users ON Sellers.id_user = Users.id_user 
-            WHERE Users.status = 'active') AS active_sellers,
+            FROM sellers 
+            JOIN users ON sellers.id_user = users.id_user 
+            WHERE users.status = 'active') AS active_sellers,
             (SELECT SUM(p.price * oi.quantity_order_items)
             FROM orders_items oi
             JOIN products p ON p.id_product = oi.id_product) AS total_revenue
-        FROM Users
+        FROM users
     ");
     $statement->execute();
     $result = $statement->fetch(PDO::FETCH_ASSOC);
@@ -126,7 +148,7 @@ function getPendingLevel(int $count): array {
 
 function getUserPerDay($pdo) {
     $statement = $pdo->prepare("
-        SELECT DATE(created_at) as day, COUNT(*) as count FROM Users
+        SELECT DATE(created_at) as day, COUNT(*) as count FROM users
         WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
         GROUP BY DATE(created_at)
         ORDER BY day ASC
@@ -140,7 +162,7 @@ function getUserPerDay($pdo) {
 
 function getProductBySeller($pdo, $sellerId) {
     $statement = $pdo->prepare("
-        SELECT id_product, name_product, description_product, quantity_product, product_image, price, Categories.name_categorie FROM Products JOIN categories ON Products.id_categorie = Categories.id_categorie WHERE id_seller = :id
+        SELECT id_product, name_product, description_product, quantity_product, product_image, price, categories.name_categorie FROM products JOIN categories ON products.id_categorie = categories.id_categorie WHERE id_seller = :id
     ");
 
     $statement->bindValue(':id', $sellerId);
@@ -149,10 +171,28 @@ function getProductBySeller($pdo, $sellerId) {
     return $result;
 }
 
-function deleteProduct($pdo, $id) {
-    $statement = $pdo->prepare("DELETE FROM Products WHERE id_product = :id");
-    $statement->bindValue(':id', $id);
+/** Récupère un produit seulement s'il appartient au vendeur donné. */
+function getProductForSeller($pdo, $productId, $sellerId) {
+    $statement = $pdo->prepare("
+        SELECT p.id_product, p.name_product, p.description_product, p.quantity_product,
+               p.product_image, p.price, p.id_categorie, c.name_categorie
+        FROM products p
+        JOIN categories c ON c.id_categorie = p.id_categorie
+        WHERE p.id_product = :id AND p.id_seller = :seller
+    ");
+    $statement->bindValue(':id', (int) $productId, PDO::PARAM_INT);
+    $statement->bindValue(':seller', (int) $sellerId, PDO::PARAM_INT);
     $statement->execute();
+    return $statement->fetch(PDO::FETCH_ASSOC);
+}
+
+/** Supprime un produit seulement s'il appartient au vendeur donné. */
+function deleteProduct($pdo, $id, $sellerId): bool {
+    $statement = $pdo->prepare("DELETE FROM products WHERE id_product = :id AND id_seller = :seller");
+    $statement->bindValue(':id', (int) $id, PDO::PARAM_INT);
+    $statement->bindValue(':seller', (int) $sellerId, PDO::PARAM_INT);
+    $statement->execute();
+    return $statement->rowCount() > 0;
 }
 
 function getCategories($pdo) {
@@ -166,7 +206,7 @@ function getCategories($pdo) {
 
 function addProduct($pdo, $data) {
     $statement = $pdo->prepare("
-        INSERT INTO Products (name_product, description_product, quantity_product, product_image, id_seller, id_categorie, price) VALUES
+        INSERT INTO products (name_product, description_product, quantity_product, product_image, id_seller, id_categorie, price) VALUES
         (:name, :description, :qte, :img, :sellerId, :categorieId, :price)
     ");
 
@@ -180,13 +220,14 @@ function addProduct($pdo, $data) {
     $statement->execute();
 }
 
-function updateProduct($pdo, $id, $data) {
+function updateProduct($pdo, $id, $sellerId, $data) {
     $statement = $pdo->prepare("
         UPDATE products 
         SET name_product = :name, description_product = :description, quantity_product = :qte, product_image = :img, id_categorie = :id_categorie, price = :price
-        WHERE id_product = :id
+        WHERE id_product = :id AND id_seller = :seller
     ");
 
+    $statement->bindValue(':seller', (int) $sellerId, PDO::PARAM_INT);
     $statement->bindValue(':name', $data['name']);
     $statement->bindValue(':description', $data['description']);
     $statement->bindValue(':qte', $data['quantity']);
@@ -199,12 +240,12 @@ function updateProduct($pdo, $id, $data) {
 
 function getOrdersBySeller($pdo, $sellerId) {
     $statement = $pdo->prepare("
-    SELECT Orders.id_order, Orders.date_order, Orders.order_status, Orders_items.quantity_order_items, Products.id_product, Products.name_product, Products.description_product, Products.quantity_product, Products.product_image, Products.price, Sellers.id_seller, Sellers.store_name, Sellers.seller_rating, customer_user.username, customer_user.lastname FROM Orders JOIN Orders_items ON Orders.id_order = Orders_items.id_order 
-    JOIN Products ON Orders_items.id_product = Products.id_product 
-    JOIN Sellers ON Products.id_seller = Sellers.id_seller 
-    JOIN Customers ON Orders.id_customer = Customers.id_customer 
-    JOIN Users AS customer_user ON Customers.id_user = customer_user.id_user 
-    WHERE Sellers.id_seller = :id
+    SELECT orders.id_order, orders.date_order, orders.order_status, orders_items.quantity_order_items, products.id_product, products.name_product, products.description_product, products.quantity_product, products.product_image, products.price, sellers.id_seller, sellers.store_name, sellers.seller_rating, customer_user.username, customer_user.lastname FROM orders JOIN orders_items ON orders.id_order = orders_items.id_order 
+    JOIN products ON orders_items.id_product = products.id_product 
+    JOIN sellers ON products.id_seller = sellers.id_seller 
+    JOIN customers ON orders.id_customer = customers.id_customer 
+    JOIN users AS customer_user ON customers.id_user = customer_user.id_user 
+    WHERE sellers.id_seller = :id
     ");
 
     $statement->bindValue(':id', $sellerId);
@@ -213,27 +254,42 @@ function getOrdersBySeller($pdo, $sellerId) {
     return $results;
 }
 
-function updateOrderStatus($pdo, $id, $status) {
+/** Met à jour le statut d'une commande seulement si elle contient un produit du vendeur. */
+function updateOrderStatus($pdo, $id, $status, $sellerId): bool {
     $statement = $pdo->prepare("
         UPDATE orders
-        SET order_status = :status WHERE id_order = :id
+        SET order_status = :status
+        WHERE id_order = :id
+          AND EXISTS (
+              SELECT 1 FROM orders_items oi
+              JOIN products p ON p.id_product = oi.id_product
+              WHERE oi.id_order = orders.id_order AND p.id_seller = :seller
+          )
     ");
 
     $statement->bindValue(':status', $status);
-    $statement->bindValue(':id', $id);
+    $statement->bindValue(':id', (int) $id, PDO::PARAM_INT);
+    $statement->bindValue(':seller', (int) $sellerId, PDO::PARAM_INT);
     $statement->execute();
+
+    $check = $pdo->prepare("
+        SELECT 1 FROM orders_items oi JOIN products p ON p.id_product = oi.id_product
+        WHERE oi.id_order = ? AND p.id_seller = ? LIMIT 1
+    ");
+    $check->execute([(int) $id, (int) $sellerId]);
+    return (bool) $check->fetchColumn();
 }
 
 function getOrdersPerDay($pdo, $sellerId) {
     $statement = $pdo->prepare("
-    SELECT DATE(Orders.date_order) as day, COUNT(DISTINCT Orders.id_order) as count 
-    FROM Orders 
-    JOIN Orders_items ON Orders.id_order = Orders_items.id_order
-    JOIN Products ON Orders_items.id_product = Products.id_product
-    JOIN Sellers ON Products.id_seller = Sellers.id_seller
-    WHERE Sellers.id_seller = :id
-    AND Orders.date_order >= DATE_SUB(NOW(), INTERVAL 7 DAY)
-    GROUP BY DATE(Orders.date_order)
+    SELECT DATE(orders.date_order) as day, COUNT(DISTINCT orders.id_order) as count 
+    FROM orders 
+    JOIN orders_items ON orders.id_order = orders_items.id_order
+    JOIN products ON orders_items.id_product = products.id_product
+    JOIN sellers ON products.id_seller = sellers.id_seller
+    WHERE sellers.id_seller = :id
+    AND orders.date_order >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+    GROUP BY DATE(orders.date_order)
     ORDER BY day ASC
     ");
 
@@ -245,7 +301,7 @@ function getOrdersPerDay($pdo, $sellerId) {
 
 function getSellerById($pdo, $sellerId) {
     $statement = $pdo->prepare("
-        SELECT username, lastname, store_name, seller_rating FROM Users JOIN Sellers ON Users.id_user = Sellers.id_user WHERE Sellers.id_seller = :id
+        SELECT username, lastname, store_name, seller_rating FROM users JOIN sellers ON users.id_user = sellers.id_user WHERE sellers.id_seller = :id
     ");
 
     $statement->bindValue(':id', $sellerId);
@@ -280,14 +336,14 @@ function getSellerStats($pdo, $sellerId) {
 
 function getRevenuePerDay($pdo, $sellerId) {
     $statement = $pdo->prepare("
-        SELECT DATE(Orders.date_order) as day, SUM(price * quantity_order_items) as count 
-        FROM Orders 
-        JOIN Orders_items ON Orders.id_order = Orders_items.id_order
-        JOIN Products ON Orders_items.id_product = Products.id_product
-        JOIN Sellers ON Products.id_seller = Sellers.id_seller
-        WHERE Sellers.id_seller = :id
-        AND Orders.date_order >= DATE_SUB(NOW(), INTERVAL 7 DAY)
-        GROUP BY DATE(Orders.date_order)
+        SELECT DATE(orders.date_order) as day, SUM(price * quantity_order_items) as count 
+        FROM orders 
+        JOIN orders_items ON orders.id_order = orders_items.id_order
+        JOIN products ON orders_items.id_product = products.id_product
+        JOIN sellers ON products.id_seller = sellers.id_seller
+        WHERE sellers.id_seller = :id
+        AND orders.date_order >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+        GROUP BY DATE(orders.date_order)
         ORDER BY day ASC
     ");
 
@@ -309,7 +365,7 @@ function getOrdersGrowth(array $ordersPerDay): array {
 function verifyAdminPassword($pdo, $adminId, $password) {
     $admin = getUserById($pdo, $adminId);
     if (!$admin) return false;
-    return $password === $admin['password'];
+    return password_verify($password, $admin['password']);
 }
 
 function updateAdminSettings($pdo, $adminId, $username, $lastname, $email, $bio, $profileImage = null) {
@@ -418,15 +474,3 @@ function statusIndicatorClass(string $status): string {
     };
 }
 
-function formTraitement($pdo, $customerId, $firstName, $lastName, $address, $city, $postalCode, $deliveryMethod) {
-    $statement = $pdo->prepare("INSERT INTO orders(id_customer, first_name, last_name, order_status, date_order VALUES (:id, :firstName, :lastName, :address, :city, :postalCode, :deliveryMethod NOW())");
-    $statement->bindValue(':id', $customerId); 
-    $statement->bindValue(':firstName', $firstName);
-    $statement->bindValue(':lastname', $lastName);
-    $statement->bindValue(':address', $address);
-    $statement->bindValue(':city', $city);
-    $statement->bindValue(':postalCode', $postalCode);
-    $statement->bindValue(':deliveryMethod', $deliveryMethod);
-    $statement->execute();
-
-}

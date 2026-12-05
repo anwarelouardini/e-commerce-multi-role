@@ -1,25 +1,10 @@
 <?php
-session_start();
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
 
-if (!defined('ROLE_ADMIN'))    define('ROLE_ADMIN',    1);
-if (!defined('ROLE_SELLER'))   define('ROLE_SELLER',   2);
-if (!defined('ROLE_CUSTOMER')) define('ROLE_CUSTOMER', 3);
 
-// Protéger la page : doit être connecté
-if (!isset($_SESSION['user_id'])) {
-    header('Location: ../authentification/login.php');
-    exit;
-}
-
-// Rediriger les sellers vers leur page
-if ((int)$_SESSION['role'] === ROLE_SELLER) {
-    header('Location: ../vendor/seller-profile.php');
-    exit;
-}
+// Protéger la page : réservée aux clients (les vendeurs/admins sont redirigés vers leur espace)
+require_role(ROLE_CUSTOMER);
 
 $userId = (int)$_SESSION['user_id'];
 
@@ -71,6 +56,8 @@ $updateMsg = '';
 $updateErr = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'update_profile') {
+    verify_csrf();
+
     $newUsername = trim($_POST['username']  ?? '');
     $newLastname = trim($_POST['lastname']  ?? '');
     $newPhone    = trim($_POST['phone']     ?? '');
@@ -118,7 +105,7 @@ function statusClass(string $status): string {
 
 $header = 'customer-nav';
 
-$headerTitle = 'Profile — ' . htmlspecialchars($user['username'] . ' ' . $user['lastname']);
+$headerTitle = 'Profile — ' . $user['username'] . ' ' . $user['lastname'];
 require_once __DIR__ . '/../../includes/header.php';
 ?>
 
@@ -272,7 +259,7 @@ require_once __DIR__ . '/../../includes/header.php';
             <div class="orders-table-row <?= $isLast ? 'last' : '' ?>">
               <div class="order-product">
                 <div class="order-img-wrap">
-                  <img src="<?= BASE_URL ?>assets/images/products/<?= htmlspecialchars($order['product_image'] ?? '') ?>"
+                  <img src="<?= e(product_image_url($order['product_image'] ?? '')) ?>"
                        alt="<?= htmlspecialchars($order['name_product']) ?>"
                        class="order-img"
                        onerror="if(!this.dataset.errored){this.dataset.errored=1;this.src='<?= BASE_URL ?>assets/images/avatars/emptyUserImg.png';}" />
@@ -282,11 +269,11 @@ require_once __DIR__ . '/../../includes/header.php';
                   <p class="order-variant">Qty: <?= (int)$order['quantity_order_items'] ?></p>
                 </div>
               </div>
-              <span class="order-id">#<?= str_pad($order['id_order'], 4, '0', STR_PAD_LEFT) ?></span>
+              <span class="order-id">#<?= str_pad((string) (int) $order['id_order'], 4, '0', STR_PAD_LEFT) ?></span>
               <span class="order-date"><?= date('M j, Y', strtotime($order['date_order'])) ?></span>
               <span class="order-status <?= $sc ?>">
                 <span class="status-dot <?= $sc ?>"></span>
-                <?= statusLabel($order['order_status']) ?>
+                <?= e(statusLabel($order['order_status'])) ?>
               </span>
               <span class="order-price">$<?= number_format($order['price'] * $order['quantity_order_items'], 2) ?></span>
             </div>
@@ -343,6 +330,7 @@ require_once __DIR__ . '/../../includes/header.php';
         <button class="modal-close" onclick="toggleEditModal()"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form action="user-profil.php" method="POST" class="modal-form">
+        <?= csrf_field() ?>
         <input type="hidden" name="action" value="update_profile">
 
         <label class="info-label">FIRST NAME</label>

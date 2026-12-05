@@ -14,12 +14,13 @@ const navigationProfileCard = document.querySelector(
 );
 
 const showProfileCard = function () {
+  if (!navigationProfileCard) return;
   navigationProfileCard.classList.toggle("show");
   navigationProfile.classList.toggle("navigation-profile--active");
 };
 
 const closeProfileCard = function () {
-  if (navigationProfileCard.classList.contains("show")) {
+  if (navigationProfileCard?.classList.contains("show")) {
     navigationProfileCard.classList.remove("show");
     navigationProfile.classList.remove("navigation-profile--active");
   }
@@ -53,10 +54,10 @@ toggleActiveLink(navigationLinks);
 toggleActiveLink(navigationLinksMobile);
 
 // Make the Mobile Menu Active
-hamburgerIcon.addEventListener("click", showMobileMenu);
+hamburgerIcon?.addEventListener("click", showMobileMenu);
 
 // Show the Navigation Profile Card
-navigationProfile.addEventListener("click", showProfileCard);
+navigationProfile?.addEventListener("click", showProfileCard);
 
 // Hide Profile Card when we click to the ESC
 document.addEventListener("keydown", (e) => {
@@ -66,6 +67,8 @@ document.addEventListener("keydown", (e) => {
 // Hide Navigation Profile Card if we click outside of the element
 document.addEventListener("click", (e) => {
   if (
+    navigationProfile &&
+    navigationProfileCard &&
     !navigationProfile.contains(e.target) &&
     !navigationProfileCard.contains(e.target)
   ) {

@@ -1,23 +1,32 @@
-<?php 
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/db.php';
+<?php
 require_once __DIR__ . '/../../includes/functions.php';
 
-$id = isset($_GET['id']) ? e($_GET['id']) : '';
-$productName = isset($_GET['name']) ? e($_GET['name']) : '';
-$productImage = isset($_GET['image']) ? e($_GET['image']) : '';
-$productPrice = isset($_GET['price']) ? e($_GET['price']) : '';
-$productCategory = isset($_GET['category']) ? e($_GET['category']) : '';
+require_role(ROLE_SELLER);
+$sellerId = current_seller_id($pdo);
 
-if(empty($id)) {
-  header('Location: ' . BASE_URL . 'pages/vendor/product-overview.php');
-  die();
+// Les infos affichées viennent de la base (et non plus de l'URL),
+// et seulement si le produit appartient au vendeur connecté.
+$id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$product = $id ? getProductForSeller($pdo, $id, $sellerId) : false;
+
+if (!$product) {
+  redirect('pages/vendor/product-overview.php');
 }
 
-if(!empty($_POST)) {
-  deleteProduct($pdo, $id);
-  header("Location: " . BASE_URL . 'pages/vendor/product-overview.php');
-  die();
+$productName     = $product['name_product'];
+$productImage    = $product['product_image'];
+$productCategory = $product['name_categorie'];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  verify_csrf();
+  try {
+    deleteProduct($pdo, $id, $sellerId);
+    redirect('pages/vendor/product-overview.php');
+  } catch (PDOException $e) {
+    // Le produit apparaît dans des commandes existantes : la base refuse la suppression
+    error_log($e->getMessage());
+    $deleteError = 'This product cannot be deleted because it is part of existing orders. Set its stock to 0 instead.';
+  }
 }
 
 $header = 'custom-nav';
@@ -73,13 +82,13 @@ require_once __DIR__ . '/../../includes/header.php';
           <img
             id="productImg"
             class="user__img user__img--product"
-            src="<?= BASE_URL ?>assets/images/products/<?= e($productImage) ?>"
+            src="<?= e(product_image_url($productImage)) ?>"
             alt="Product"
           />
           <div>
             <h4 class="sub-heading">Product Name</h4>
             <h1 id="productName" class="username username--big">
-              <?= $productName ?>
+              <?= e($productName) ?>
             </h1>
           </div>
         </div>
@@ -89,7 +98,7 @@ require_once __DIR__ . '/../../includes/header.php';
       <div class="user-details-container">
         <div class="user-details-content">
           <h4 class="sub-heading">Category</h4>
-          <p id="deleteProductCategory" class="user-details__content"><?= ucfirst($productCategory) ?></p>
+          <p id="deleteProductCategory" class="user-details__content"><?= e(ucfirst($productCategory)) ?></p>
         </div>
         <div class="user-details-content">
           <h4 class="sub-heading">Status</h4>
@@ -101,13 +110,16 @@ require_once __DIR__ . '/../../includes/header.php';
 
       <p class="paragraph u-margin-top-med">
         You are about to permanently remove
-        <strong><?= $productName ?></strong>
+        <strong><?= e($productName) ?></strong>
         from the catalog. This will also remove associated analytics, order
         history links, and stock alerts.
       </p>
 
+      <?php if (!empty($deleteError)): ?>
+        <p class="paragraph u-margin-top-small" style="color: var(--red, #c62828);"><?= e($deleteError) ?></p>
+      <?php endif; ?>
       <form class="form-btn-box" method="POST">
-        <input type="hidden" name="id" value="<?= $id ?>">
+        <?= csrf_field() ?>
         <a
           class="btn btn--txt u-margin-top-small"
           href="<?= BASE_URL ?>pages/vendor/product-overview.php"

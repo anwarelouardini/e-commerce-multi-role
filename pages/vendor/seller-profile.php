@@ -1,22 +1,9 @@
 <?php
 require_once __DIR__ . '/../../includes/functions.php';
-require_once __DIR__ . '/../../includes/config.php';
-require_once __DIR__ . '/../../includes/db.php';
 
-session_start();
 
-define('ROLE_ADMIN',    1);
-define('ROLE_SELLER',   2);
-define('ROLE_CUSTOMER', 3);
 // Protéger la page
-if (!isset($_SESSION['user_id'])) {
-    header('Location: ' . BASE_URL . 'pages/authentification/login.php');
-    exit;
-}
-if ((int)$_SESSION['role'] !== ROLE_SELLER) {
-    header('Location: ' . BASE_URL . 'pages/customer/user-profil.php');
-    exit;
-}
+require_role(ROLE_SELLER);
 
 $userId = (int)$_SESSION['user_id'];
 
@@ -66,17 +53,20 @@ $updateErr = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
-    if ($_POST['action'] === 'update_seller') {
-              if ($_FILES['sellerImg']['error'] === 0 && $_FILES['sellerImg']['size'] !== 0) {
-            $extension = pathinfo($_FILES['sellerImg']['name'], PATHINFO_EXTENSION);
-            $filename = 'seller_' . $userId . '.' . $extension;
-            move_uploaded_file(
-                $_FILES['sellerImg']['tmp_name'], 
-                __DIR__ . '/../../assets/images/users/vendor/' . $filename
-            );
+    verify_csrf();
 
+    if ($_POST['action'] === 'update_seller') {
+        // Image de profil (optionnelle) : type vérifié, nom généré par le serveur
+        $vendorImgDir = __DIR__ . '/../../assets/images/users/vendor';
+        $upload = handle_image_upload($_FILES['sellerImg'] ?? null, $vendorImgDir, 'seller_' . $userId);
+
+        if (!$upload['ok']) {
+            $updateErr = $upload['error'];
+        } elseif ($upload['filename']) {
             $pdo->prepare("UPDATE users SET profile_image = ? WHERE id_user = ?")
-                ->execute(['users/vendor/' . $filename, $userId]);
+                ->execute([$upload['filename'], $userId]);
+            delete_uploaded_image(basename((string) $seller['profile_image']), $vendorImgDir);
+            $_SESSION['profile_image'] = $upload['filename'];
         }
 
         $newUsername   = trim($_POST['username']   ?? '');
@@ -85,7 +75,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         $newBio        = trim($_POST['bio']        ?? '');
         $newStoreName  = trim($_POST['store_name'] ?? '');
 
-        if (empty($newUsername) || empty($newStoreName)) {
+        if ($updateErr !== '') {
+            // erreur d'image déjà renseignée
+        } elseif (empty($newUsername) || empty($newStoreName)) {
             $updateErr = 'Le prénom et le nom de la boutique sont requis.';
         } else {
             try {
@@ -96,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     ->execute([$newStoreName, $sellerId]);
 
                 $_SESSION['username']  = $newUsername;
+                $_SESSION['lastname']  = $newLastname;
                 $_SESSION['store_name'] = $newStoreName;
                 $updateMsg = 'Profil mis à jour !';
 
@@ -149,7 +142,7 @@ require_once __DIR__ . '/../../includes/header.php';
       <div class="card seller-card">
       <div class="desktop-avatar-wrap">
         <?php if (!empty($seller['profile_image'])): ?>
-          <img src="<?= BASE_URL ?>assets/images/<?= htmlspecialchars($seller['profile_image']) ?>" alt="Seller" class="desktop-avatar" id="sellerAvatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%;"/>
+          <img src="<?= BASE_URL ?>assets/images/users/vendor/<?= e(basename($seller['profile_image'])) ?>" alt="Seller" class="desktop-avatar" id="sellerAvatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%;"/>
         <?php else: ?>
           <img src="<?= BASE_URL ?>assets/images/avatars/emptyUserImg.png" alt="Seller" class="desktop-avatar" id="sellerAvatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%;"/>
         <?php endif; ?>
@@ -215,7 +208,7 @@ require_once __DIR__ . '/../../includes/header.php';
       <?php if ($featured): ?>
       <!-- Featured card -->
       <div class="stock-card desktop-featured">
-        <img src="<?= BASE_URL ?>assets/images/products/<?= htmlspecialchars($featured['product_image'] ?? 'placeholder.jpg') ?>"
+        <img src="<?= e(product_image_url($featured['product_image'] ?? '')) ?>"
              alt="<?= htmlspecialchars($featured['name_product']) ?>"
              class="stock-img"
              onerror="this.src='https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900&h=380&fit=crop'" />
@@ -237,7 +230,7 @@ require_once __DIR__ . '/../../includes/header.php';
       <div class="desktop-stock-grid">
         <?php foreach ($gridItems as $product): ?>
         <div class="stock-card desktop-mini">
-          <img src="<?= BASE_URL ?>assets/images/products/<?= htmlspecialchars($product['product_image'] ?? 'placeholder.jpg') ?>"
+          <img src="<?= e(product_image_url($product['product_image'] ?? '')) ?>"
                alt="<?= htmlspecialchars($product['name_product']) ?>"
                class="stock-img"
                onerror="this.src='https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&h=340&fit=crop'" />
@@ -277,10 +270,11 @@ require_once __DIR__ . '/../../includes/header.php';
     </div>
     <form action="seller-profile.php" method="POST" class="modal-form" enctype="multipart/form-data">
         <input type="hidden" name="action" value="update_seller">
+        <?= csrf_field() ?>
   <input type="file" id="sellerImg" name="sellerImg" accept="image/*" style="display: none;" /> 
       <div style="display: flex; justify-content: center; margin-bottom: 1rem;">
         <div class="desktop-avatar-wrap" style="margin-top: 0;">
-          <img src="<?= !empty($seller['profile_image']) ? BASE_URL . 'assets/images/' . htmlspecialchars($seller['profile_image']) : 'https://i.pravatar.cc/160?u=seller' . $sellerId ?>" 
+          <img src="<?= !empty($seller['profile_image']) ? BASE_URL . 'assets/images/users/vendor/' . e(basename($seller['profile_image'])) : BASE_URL . 'assets/images/avatars/emptyUserImg.png' ?>" 
                alt="Seller" id="sellerAvatar" 
                style="width:100%; height:100%; object-fit:cover; border-radius:50%;"/>
           <div class="user-profile-edit" id="editAvatarBtn">
