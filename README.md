@@ -1,3 +1,33 @@
+# 🛍️ GAAM — Plateforme e-commerce multi-rôles
+
+Plateforme e-commerce avec trois espaces : **client**, **vendeur** et **administrateur**. Projet de 1re année du cycle ingénieur, Université Mundiapolis (2025–2026), réalisé en équipe de 4.
+
+🔗 **Démo en ligne : [gaam.freepage.cc](https://gaam.freepage.cc/pages/public/home.php)**
+
+## ✨ Fonctionnalités
+
+- **Client** : catalogue, filtres par catégorie, panier, commande, historique et profil
+- **Vendeur** : gestion des produits et des catégories, suivi des commandes, tableau de bord avec statistiques (Chart.js)
+- **Administrateur** : gestion des utilisateurs, validation et suspension des vendeurs, statistiques globales
+- **Sécurité** : protection CSRF, requêtes préparées, contrôle d'accès par rôle et anti-IDOR, verrouillage après 5 échecs de connexion, en-têtes HTTP de sécurité, configuration par `.env`
+
+## 🛠️ Stack technique
+
+PHP 8 · MySQL · JavaScript · HTML/CSS · Chart.js · Git/GitHub
+
+## 👥 Équipe
+
+| Membre | Partie |
+|---|---|
+| **Anwar EL OUARDINI** | Back-office admin, espace vendeur, sécurisation et déploiement |
+| Ghita EL MIR | Authentification et gestion des profils |
+| Abdelmouniim HOUSSINI | Interface client (front-end) |
+| Adam SAHMI | *(à compléter)* |
+
+Le détail de chaque partie se trouve ci-dessous. Le guide d'installation et de mise en production est dans [DEPLOYMENT.md](DEPLOYMENT.md).
+
+---
+
 # 👤 EL MIR Ghita — Authentification & Gestion des Profils
 **Partie Authentification du projet E-Commerce Multi-Rôles**  
 Université Mundiapolis — Cycle Ingénieur 1A | Module Développement Web | 2025–2026
@@ -151,13 +181,13 @@ $_SESSION['store_name']    // Nom de la boutique (si role=seller)
 2. Importer `ecommerce.sql` dans phpMyAdmin
 3. Accéder à `http://localhost/e-commerce-multi-role/pages/authentification/login.php`
 
-### Comptes de test disponibles :
+### Comptes de test disponibles (en local uniquement) :
 
 | Email | Mot de passe | Rôle | Résultat attendu |
 |---|---|---|---|
-| `admin@gaam.com` | `admin123` | Admin | Redirection vers profil admin |
-| `ghita.elmir@mail.com` | `customer123` | Customer | Redirection vers profil customer |
-| `youssef.seller1@gaam.com` | `seller123` | Seller | Redirection vers profil vendeur |
+| Compte Admin du script SQL | *(voir `database/ecommerce.sql`)* | Admin | Redirection vers profil admin |
+| Compte Customer du script SQL | *(voir `database/ecommerce.sql`)* | Customer | Redirection vers profil customer |
+| Compte Seller du script SQL | *(voir `database/ecommerce.sql`)* | Seller | Redirection vers profil vendeur |
 | Nouveau compte Seller | — | Seller | Message "en attente d'approbation" |
 | Nouveau compte Customer | — | Customer | Redirection directe vers profil |
 
